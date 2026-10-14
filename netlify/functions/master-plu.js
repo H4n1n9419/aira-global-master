@@ -5,6 +5,9 @@ exports.handler = async (event) => {
   const headers = {
     "Content-Type": "application/json",
     "Cache-Control": "no-store",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   };
 
   const respond = (statusCode, body) => ({
@@ -14,16 +17,7 @@ exports.handler = async (event) => {
   });
 
   if (event.httpMethod === "OPTIONS") {
-    return {
-      statusCode: 204,
-      headers: {
-        ...headers,
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
-        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      },
-      body: "",
-    };
+    return { statusCode: 204, headers, body: "" };
   }
 
   if (!["GET", "POST"].includes(event.httpMethod)) {
@@ -32,29 +26,32 @@ exports.handler = async (event) => {
 
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const expectedToken = process.env.MASTER_PLU_ADMIN_TOKEN;
 
-  if (!url || !key) {
+  if (!url || !key || !expectedToken) {
     return respond(503, {
-      error: "Backend belum dikonfigurasi",
+      error: "Konfigurasi backend belum lengkap",
+      hasUrl: Boolean(url),
+      hasKey: Boolean(key),
+      hasAdminToken: Boolean(expectedToken),
     });
   }
 
-  // Semua permintaan harus membawa token admin yang cocok.
-  const expectedToken = process.env.MASTER_PLU_ADMIN_TOKEN;
-  const auth = event.headers?.authorization || "";
+  const auth = event.headers?.authorization ||
+    event.headers?.Authorization || "";
 
-  if (!expectedToken || auth !== `Bearer ${expectedToken}`) {
-    return respond(401, { error: "Unauthorized" });
+  if (auth !== `Bearer ${expectedToken}`) {
+    return respond(401, { error: "Unauthorized: token tidak cocok" });
   }
 
-  const supabase = createClient(url, key, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
-
   try {
+    const supabase = createClient(url, key, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+
     if (event.httpMethod === "GET") {
       const { data, error } = await supabase
         .from("master_plu")
@@ -63,7 +60,10 @@ exports.handler = async (event) => {
         .limit(1000);
 
       if (error) {
-        return respond(500, { error: "Gagal membaca Master PLU" });
+        return respond(500, {
+          error: "Gagal membaca Master PLU",
+          detail: error.message,
+        });
       }
 
       return respond(200, { data });
@@ -88,7 +88,7 @@ exports.handler = async (event) => {
       new Set(items.map((item) => item.plu)).size !== items.length
     ) {
       return respond(400, {
-        error: "PLU dan nama barang wajib; PLU duplikat dalam satu kiriman ditolak",
+        error: "PLU dan nama barang wajib; PLU duplikat ditolak",
       });
     }
 
@@ -101,12 +101,17 @@ exports.handler = async (event) => {
       .upsert(items, { onConflict: "plu" });
 
     if (error) {
-      return respond(500, { error: "Gagal menyimpan Master PLU" });
+      return respond(500, {
+        error: "Gagal menyimpan Master PLU",
+        detail: error.message,
+      });
     }
 
     return respond(200, { saved: items.length });
-  } catch {
-    return respond(400, { error: "Permintaan tidak valid" });
+  } catch (error) {
+    return respond(400, {
+      error: "Permintaan tidak valid",
+      detail: error.message,
+    });
   }
 };
-                         
