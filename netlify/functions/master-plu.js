@@ -16,14 +16,23 @@ exports.handler = async (event) => {
     body: JSON.stringify(body),
   });
 
+  // Menangani permintaan CORS
   if (event.httpMethod === "OPTIONS") {
-    return { statusCode: 204, headers, body: "" };
+    return {
+      statusCode: 204,
+      headers,
+      body: "",
+    };
   }
 
+  // Hanya GET dan POST yang diizinkan
   if (!["GET", "POST"].includes(event.httpMethod)) {
-    return respond(405, { error: "Method not allowed" });
+    return respond(405, {
+      error: "Method not allowed",
+    });
   }
 
+  // Membaca konfigurasi dari Netlify
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const expectedToken = process.env.MASTER_PLU_ADMIN_TOKEN;
@@ -37,14 +46,31 @@ exports.handler = async (event) => {
     });
   }
 
-  const auth = event.headers?.authorization ||
-    event.headers?.Authorization || "";
+  // Memeriksa token Authorization
+  const auth = String(
+    event.headers?.authorization ||
+    event.headers?.Authorization ||
+    ""
+  ).trim();
 
-  if (auth !== `Bearer ${expectedToken}`) {
-    return respond(401, { error: "Unauthorized: token tidak cocok" });
+  const suppliedToken = auth
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+
+  const configuredToken = String(expectedToken).trim();
+
+  if (
+    !/^Bearer\s+/i.test(auth) ||
+    !suppliedToken ||
+    suppliedToken !== configuredToken
+  ) {
+    return respond(401, {
+      error: "Unauthorized: token tidak cocok",
+    });
   }
 
   try {
+    // Koneksi database Supabase
     const supabase = createClient(url, key, {
       auth: {
         persistSession: false,
@@ -52,6 +78,7 @@ exports.handler = async (event) => {
       },
     });
 
+    // GET: membaca Master PLU
     if (event.httpMethod === "GET") {
       const { data, error } = await supabase
         .from("master_plu")
@@ -66,12 +93,27 @@ exports.handler = async (event) => {
         });
       }
 
-      return respond(200, { data });
+      return respond(200, {
+        data: data || [],
+        total: (data || []).length,
+      });
     }
 
-    const payload = JSON.parse(event.body || "{}");
+    // POST: menyimpan atau memperbarui Master PLU
+    let payload;
 
-    if (!Array.isArray(payload.items) || payload.items.length > 500) {
+    try {
+      payload = JSON.parse(event.body || "{}");
+    } catch {
+      return respond(400, {
+        error: "Format JSON tidak valid",
+      });
+    }
+
+    if (
+      !Array.isArray(payload.items) ||
+      payload.items.length > 500
+    ) {
       return respond(400, {
         error: "items harus berupa array, maksimal 500 data",
       });
@@ -80,11 +122,17 @@ exports.handler = async (event) => {
     const items = payload.items.map((item) => ({
       plu: String(item.plu || "").trim(),
       nama_barang: String(item.nama_barang || "").trim(),
-      barcode: item.barcode ? String(item.barcode).trim() : null,
+      barcode: item.barcode
+        ? String(item.barcode).trim()
+        : null,
     }));
 
+    // PLU dan nama barang wajib diisi.
+    // PLU duplikat dalam satu kiriman ditolak.
     if (
-      items.some((item) => !item.plu || !item.nama_barang) ||
+      items.some(
+        (item) => !item.plu || !item.nama_barang
+      ) ||
       new Set(items.map((item) => item.plu)).size !== items.length
     ) {
       return respond(400, {
@@ -93,12 +141,16 @@ exports.handler = async (event) => {
     }
 
     if (items.length === 0) {
-      return respond(200, { saved: 0 });
+      return respond(200, {
+        saved: 0,
+      });
     }
 
     const { error } = await supabase
       .from("master_plu")
-      .upsert(items, { onConflict: "plu" });
+      .upsert(items, {
+        onConflict: "plu",
+      });
 
     if (error) {
       return respond(500, {
@@ -107,10 +159,12 @@ exports.handler = async (event) => {
       });
     }
 
-    return respond(200, { saved: items.length });
+    return respond(200, {
+      saved: items.length,
+    });
   } catch (error) {
-    return respond(400, {
-      error: "Permintaan tidak valid",
+    return respond(500, {
+      error: "Terjadi kesalahan pada backend",
       detail: error.message,
     });
   }
