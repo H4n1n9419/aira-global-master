@@ -235,6 +235,32 @@ exports.handler = async (event) => {
       return reply(200, { ok: true, added: fresh.length, skipped: wanted.size - fresh.length });
     }
 
+    /* --- Daftar Toko (tambahan dari admin; daftar dasar ada di toko-bawaan.json) --- */
+    if (action === "toko-get") {
+      const toko = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await sb.from("aira_toko").select("kode,nama").order("kode", { ascending: true }).range(from, from + PAGE - 1);
+        if (error) throw new Error("Gagal membaca daftar toko: " + error.message);
+        toko.push(...(data || []));
+        if (!data || data.length < PAGE) break;
+      }
+      return reply(200, { ok: true, toko, total: toko.length });
+    }
+    if (action === "toko-add") {
+      const isAdmin = await checkAdmin(sb, body.pin);
+      const isPlu = isAdmin ? false : await checkPluPin(sb, body.pin);
+      if (!isAdmin && !isPlu) return reply(200, { ok: false, error: "PIN_SALAH" });
+      const kode = String(body.kode || "").trim().toUpperCase().replace(/\s+/g, "");
+      const nama = String(body.nama || "").trim().toUpperCase();
+      if (!/^[A-Z0-9]{2,12}$/.test(kode) || !nama || nama.length > 80) return reply(200, { ok: false, error: "DATA_TOKO_TIDAK_VALID" });
+      const { data: ada, error: e1 } = await sb.from("aira_toko").select("nama").eq("kode", kode).maybeSingle();
+      if (e1) throw new Error("Gagal memeriksa toko: " + e1.message);
+      if (ada && !isAdmin) return reply(200, { ok: false, error: "TOKO_SUDAH_ADA" });
+      const { error } = await sb.from("aira_toko").upsert({ kode, nama, updated_at: new Date().toISOString() }, { onConflict: "kode" });
+      if (error) throw new Error("Gagal menyimpan toko: " + error.message);
+      return reply(200, { ok: true, kode, nama, updated: !!ada });
+    }
+
     /* --- Tracker EXP per Kode Toko --- */
     if (action === "store-get") {
       const kode = String(body.kodeToko || "").trim().toUpperCase();
