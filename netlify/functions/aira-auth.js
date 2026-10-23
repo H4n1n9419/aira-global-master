@@ -141,7 +141,55 @@ async function deleteRows(sb, plus) {
 }
 
 /* ---------- handler ---------- */
-exports.handler = async (event) => {
+
+/* ---------- Karyawan & pemakaian ---------- */
+function cleanKaryawan(nik, nama) {
+  const n = String(nik == null ? "" : nik).trim().replace(/\.0+$/, "");
+  const nm = String(nama == null ? "" : nama).trim().replace(/\s+/g, " ").toUpperCase();
+  if (!/^\d{4,12}$/.test(n) || !nm || nm.length > 60) return null;
+  return { nik: n, nama: nm };
+}
+const potong = (v, n) => String(v == null ? "" : v).slice(0, n);
+
+const TOKEN_ACTIONS = new Set(["global-master-get", "toko-get", "promo-get", "store-get", "tracker-upsert", "karyawan-get", "usage-log", "usage-file-send"]);
+const SENSITIF = new Set(["verify", "verify-admin", "verify-plu-admin", "change", "change-admin", "change-plu-admin", "global-master-save", "global-master-add", "toko-add", "promo-save", "karyawan-add", "karyawan-save", "usage-list", "usage-file-url"]);
+const GAGAL = new Set(["PIN_SALAH", "ADMIN_PIN_SALAH", "PIN_PLU_SALAH"]);
+const BATAS_GAGAL = 10;
+const JENDELA_MS = 15 * 60 * 1000;
+const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+
+function kunciToken() {
+  return crypto.createHash("sha256").update("aira-token|" + String(process.env.SUPABASE_SERVICE_ROLE_KEY || "")).digest();
+}
+async function versiPassword(sb) {
+  const st = await getConfig(sb, "passwords");
+  return crypto.createHash("sha256").update(JSON.stringify(st || "bawaan")).digest("hex").slice(0, 12);
+}
+function buatToken(pv) {
+  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + TOKEN_TTL_MS, pv })).toString("base64url");
+  const sig = crypto.createHmac("sha256", kunciToken()).update(payload).digest("base64url");
+  return payload + "." + sig;
+}
+async function tokenValid(sb, token) {
+  try {
+    const [payload, sig] = String(token || "").split(".");
+    if (!payload || !sig) return false;
+    const ref = crypto.createHmac("sha256", kunciToken()).update(payload).digest();
+    const got = Buffer.from(sig, "base64url");
+    if (got.length !== ref.length || !crypto.timingSafeEqual(got, ref)) return false;
+    const { exp, pv } = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!exp || Date.now() > exp) return false;
+    return pv === (await versiPassword(sb)); /* ganti password = semua token lama batal */
+  } catch (e) {
+    return false;
+  }
+}
+function ipDari(event) {
+  const h = event.headers || {};
+  return String(h["x-nf-client-connection-ip"] || (h["x-forwarded-for"] || "").split(",")[0] || h["client-ip"] || "tidak-diketahui").trim();
+}
+
+async function core(event) {
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: HEADERS, body: "" };
   if (event.httpMethod !== "POST") return reply(405, { ok: false, error: "Method not allowed" });
 
@@ -156,9 +204,14 @@ exports.handler = async (event) => {
   try {
     const sb = db();
 
+    if (TOKEN_ACTIONS.has(action) && !(await tokenValid(sb, body.token))) {
+      return reply(200, { ok: false, error: "TOKEN_TIDAK_VALID" });
+    }
+
     /* --- password login --- */
     if (action === "verify") {
-      return reply(200, { ok: await checkPassword(sb, body.password) });
+      const benar = await checkPassword(sb, body.password);
+      return reply(200, benar ? { ok: true, token: buatToken(await versiPassword(sb)) } : { ok: false });
     }
 
     /* --- verifikasi PIN --- */
@@ -261,6 +314,132 @@ exports.handler = async (event) => {
       return reply(200, { ok: true, kode, nama, updated: !!ada });
     }
 
+    /* --- Daftar Promo (PWP, SUEGER, SEGA, PSM, CEBAN) — diperbarui admin tiap minggu / 2 minggu --- */
+    if (action === "promo-get") {
+      const { data, error } = await sb.from("aira_promo").select("kategori,periode,items,updated_at");
+      if (error) throw new Error("Gagal membaca daftar promo: " + error.message);
+      const promo = {};
+      (data || []).forEach((r) => { promo[r.kategori] = { periode: r.periode || "", items: Array.isArray(r.items) ? r.items : [], updated_at: r.updated_at }; });
+      return reply(200, { ok: true, promo });
+    }
+    if (action === "promo-save") {
+      const allowed = (await checkPluPin(sb, body.pin)) || (await checkAdmin(sb, body.pin));
+      if (!allowed) return reply(200, { ok: false, error: "PIN_SALAH" });
+      const kategori = String(body.kategori || "").trim().toUpperCase();
+      if (!["PWP", "SUEGER", "SEGA", "PSM", "CEBAN"].includes(kategori)) return reply(200, { ok: false, error: "KATEGORI_TIDAK_VALID" });
+      const periode = String(body.periode || "").trim().slice(0, 60);
+      if (!Array.isArray(body.items) || body.items.length > 3000) return reply(200, { ok: false, error: "DATA_TIDAK_VALID" });
+      const seen = new Set();
+      const items = [];
+      for (const it of body.items) {
+        const plu = String((it && it.plu) || "").trim();
+        if (!/^\d{3,7}$/.test(plu) || seen.has(plu)) continue;
+        seen.add(plu);
+        items.push({ plu, nama: String((it && it.nama) || "").trim().toUpperCase().slice(0, 80) });
+      }
+      const { error } = await sb.from("aira_promo").upsert({ kategori, periode, items, updated_at: new Date().toISOString() }, { onConflict: "kategori" });
+      if (error) throw new Error("Gagal menyimpan daftar promo: " + error.message);
+      return reply(200, { ok: true, kategori, periode, total: items.length });
+    }
+
+    /* --- Daftar Karyawan (NIK + nama) --- */
+    if (action === "karyawan-get") {
+      const out = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await sb.from("aira_karyawan").select("nik,nama").order("nik", { ascending: true }).range(from, from + PAGE - 1);
+        if (error) throw new Error("Gagal membaca daftar karyawan: " + error.message);
+        out.push(...(data || []));
+        if (!data || data.length < PAGE) break;
+      }
+      return reply(200, { ok: true, karyawan: out, total: out.length });
+    }
+    if (action === "karyawan-add") {
+      const isAdmin = await checkAdmin(sb, body.pin);
+      const isPlu = isAdmin ? false : await checkPluPin(sb, body.pin);
+      if (!isAdmin && !isPlu) return reply(200, { ok: false, error: "PIN_SALAH" });
+      const k = cleanKaryawan(body.nik, body.nama);
+      if (!k) return reply(200, { ok: false, error: "DATA_KARYAWAN_TIDAK_VALID" });
+      const { data: ada, error: e1 } = await sb.from("aira_karyawan").select("nama").eq("nik", k.nik).maybeSingle();
+      if (e1) throw new Error("Gagal memeriksa karyawan: " + e1.message);
+      if (ada && !isAdmin) return reply(200, { ok: false, error: "NIK_SUDAH_ADA" });
+      const { error } = await sb.from("aira_karyawan").upsert({ nik: k.nik, nama: k.nama, updated_at: new Date().toISOString() }, { onConflict: "nik" });
+      if (error) throw new Error("Gagal menyimpan karyawan: " + error.message);
+      return reply(200, { ok: true, nik: k.nik, nama: k.nama, updated: !!ada });
+    }
+    if (action === "karyawan-save") {
+      if (!(await checkAdmin(sb, body.pin))) return reply(200, { ok: false, error: "ADMIN_PIN_SALAH" });
+      if (!Array.isArray(body.karyawan) || body.karyawan.length > 5000) return reply(200, { ok: false, error: "DATA_TERLALU_BANYAK" });
+      const bersih = new Map();
+      for (const it of body.karyawan) { const k = cleanKaryawan(it && it.nik, it && it.nama); if (k) bersih.set(k.nik, k); }
+      const now = new Date().toISOString();
+      const rows = Array.from(bersih.values()).map((k) => ({ ...k, updated_at: now }));
+      for (let i = 0; i < rows.length; i += CHUNK) {
+        const { error } = await sb.from("aira_karyawan").upsert(rows.slice(i, i + CHUNK), { onConflict: "nik" });
+        if (error) throw new Error("Gagal menyimpan karyawan: " + error.message);
+      }
+      return reply(200, { ok: true, saved: rows.length, dilewati: body.karyawan.length - rows.length });
+    }
+
+    /* --- Pemakaian (dashboard Admin Penuh) --- */
+    if (action === "usage-log") {
+      const jenis = potong(body.jenis, 20);
+      if (!["buka", "upload"].includes(jenis)) return reply(200, { ok: false, error: "JENIS_TIDAK_VALID" });
+      const { error } = await sb.from("aira_usage").insert({
+        jenis,
+        kode_toko: potong(body.kodeToko, 12).toUpperCase(),
+        nama_toko: potong(body.namaToko, 80),
+        tanggal_data: potong(body.tanggalData, 12),
+        nama_file: potong(body.namaFile, 120),
+        ukuran: Number(body.ukuran) || null,
+        perangkat: potong(body.perangkat, 140),
+      });
+      if (error) throw new Error("Gagal mencatat pemakaian: " + error.message);
+      return reply(200, { ok: true });
+    }
+    if (action === "usage-file-send") {
+      const buf = Buffer.from(String(body.dataB64 || ""), "base64");
+      if (!buf.length || buf.length > 5 * 1024 * 1024) return reply(200, { ok: false, error: "UKURAN_FILE_TIDAK_VALID" });
+      const aman = potong(body.namaFile, 100).replace(/[^A-Za-z0-9._-]/g, "_") || "database";
+      const path = new Date().toISOString().slice(0, 10) + "/" + crypto.randomBytes(6).toString("hex") + "-" + aman;
+      const { error: eu } = await sb.storage.from("aira-files").upload(path, buf, { contentType: "application/octet-stream", upsert: false });
+      if (eu) throw new Error("Gagal menyimpan file: " + eu.message);
+      const { error } = await sb.from("aira_usage").insert({
+        jenis: "kirim-file",
+        kode_toko: potong(body.kodeToko, 12).toUpperCase(),
+        tanggal_data: potong(body.tanggalData, 12),
+        nama_file: potong(body.namaFile, 120),
+        ukuran: buf.length,
+        perangkat: potong(body.perangkat, 140),
+        file_path: path,
+      });
+      if (error) throw new Error("Gagal mencatat file: " + error.message);
+      return reply(200, { ok: true });
+    }
+    if (action === "usage-list") {
+      if (!(await checkAdmin(sb, body.pin))) return reply(200, { ok: false, error: "ADMIN_PIN_SALAH" });
+      const { data, error } = await sb.from("aira_usage").select("id,waktu,jenis,kode_toko,nama_toko,tanggal_data,nama_file,ukuran,perangkat,file_path").order("waktu", { ascending: false }).range(0, 1499);
+      if (error) throw new Error("Gagal membaca pemakaian: " + error.message);
+      const per = new Map();
+      for (const r of data || []) {
+        const k = r.kode_toko || "-";
+        const t = per.get(k) || { kode: k, nama: "", buka: 0, upload: 0, kirim: 0, terakhir: r.waktu, perangkat: r.perangkat || "" };
+        if (r.jenis === "buka") t.buka++; else if (r.jenis === "upload") t.upload++; else if (r.jenis === "kirim-file") t.kirim++;
+        if (!t.nama && r.nama_toko) t.nama = r.nama_toko;
+        if (!t.perangkat && r.perangkat) t.perangkat = r.perangkat;
+        per.set(k, t);
+      }
+      return reply(200, { ok: true, ringkas: Array.from(per.values()), terbaru: (data || []).slice(0, 100) });
+    }
+    if (action === "usage-file-url") {
+      if (!(await checkAdmin(sb, body.pin))) return reply(200, { ok: false, error: "ADMIN_PIN_SALAH" });
+      const path = String(body.path || "");
+      const { data: ada, error: e1 } = await sb.from("aira_usage").select("file_path,nama_file").eq("file_path", path).maybeSingle();
+      if (e1 || !ada) return reply(200, { ok: false, error: "FILE_TIDAK_DITEMUKAN" });
+      const { data, error } = await sb.storage.from("aira-files").createSignedUrl(path, 120, { download: ada.nama_file || true });
+      if (error || !data) return reply(200, { ok: false, error: "FILE_TIDAK_DITEMUKAN" });
+      return reply(200, { ok: true, url: data.signedUrl });
+    }
+
     /* --- Tracker EXP per Kode Toko --- */
     if (action === "store-get") {
       const kode = String(body.kodeToko || "").trim().toUpperCase();
@@ -289,4 +468,33 @@ exports.handler = async (event) => {
   } catch (e) {
     return reply(500, { ok: false, error: "SERVER_ERROR", detail: e.message });
   }
+}
+
+exports.handler = async (event) => {
+  if (event.httpMethod !== "POST") return core(event);
+  let action = "";
+  try { action = String(JSON.parse(event.body || "{}").action || ""); } catch (e) {}
+  if (!SENSITIF.has(action)) return core(event);
+
+  let sb;
+  try { sb = db(); } catch (e) { return core(event); }
+  const kunci = "fail:" + crypto.createHash("sha256").update(ipDari(event)).digest("hex").slice(0, 16);
+  const now = Date.now();
+  let st = null;
+  try { st = await getConfig(sb, kunci); } catch (e) {}
+  const aktif = st && st.t && now - st.t < JENDELA_MS ? st : null;
+  if (aktif && aktif.n >= BATAS_GAGAL) {
+    return reply(200, { ok: false, error: "TERLALU_BANYAK_PERCOBAAN" });
+  }
+  const res = await core(event);
+  let gagal = false;
+  try {
+    const b = JSON.parse(res.body);
+    gagal = b.ok === false && (GAGAL.has(b.error) || action === "verify" || action === "verify-admin" || action === "verify-plu-admin");
+  } catch (e) {}
+  try {
+    if (gagal) await setConfig(sb, kunci, { n: (aktif ? aktif.n : 0) + 1, t: aktif ? aktif.t : now });
+    else if (st) await setConfig(sb, kunci, { n: 0, t: now });
+  } catch (e) {}
+  return res;
 };
