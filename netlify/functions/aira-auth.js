@@ -151,6 +151,36 @@ function cleanKaryawan(nik, nama) {
 }
 const potong = (v, n) => String(v == null ? "" : v).slice(0, n);
 
+/* Tracker EXP: barang dihapus otomatis 30 hari setelah tanggal EXP-nya lewat.
+   Barang yang belum EXP tidak pernah dihapus. Barang tanpa tanggal EXP valid juga tidak dihapus. */
+const TRACKER_HARI_SETELAH_EXP = 30;
+function trackerItemLama(it, kini) {
+  try {
+    const m = String((it && it.expDate) || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return false;
+    const hariIni = Date.UTC(kini.getUTCFullYear(), kini.getUTCMonth(), kini.getUTCDate());
+    return Date.UTC(+m[1], +m[2] - 1, +m[3]) < hariIni - TRACKER_HARI_SETELAH_EXP * 86400000;
+  } catch (e) { return false; }
+}
+
+/* Hapus otomatis (tanpa jadwal berbayar): dijalankan saat ada file dikirim atau dashboard dibuka. */
+const SIMPAN_FILE_HARI = 30;
+const BULAN_SIMPAN = 3; // bulan berjalan + 3 bulan sebelumnya; bulan paling awal dihapus saat bulan baru berjalan
+async function bersihkanPemakaian(sb) {
+  try {
+    const batasFile = new Date(Date.now() - SIMPAN_FILE_HARI * 86400000).toISOString();
+    const { data } = await sb.from("aira_usage").select("id,file_path").not("file_path", "is", null).lt("waktu", batasFile).limit(200);
+    const lama = (data || []).filter((r) => r.file_path);
+    if (lama.length) {
+      await sb.storage.from("aira-files").remove(lama.map((r) => r.file_path));
+      await sb.from("aira_usage").update({ file_path: null }).in("id", lama.map((r) => r.id));
+    }
+    const kini = new Date();
+    const batasLog = new Date(Date.UTC(kini.getUTCFullYear(), kini.getUTCMonth() - BULAN_SIMPAN, 1)).toISOString();
+    await sb.from("aira_usage").delete().lt("waktu", batasLog);
+  } catch (e) { /* pembersihan tidak boleh menggagalkan permintaan */ }
+}
+
 const TOKEN_ACTIONS = new Set(["global-master-get", "toko-get", "promo-get", "store-get", "tracker-upsert", "karyawan-get", "usage-log", "usage-file-send"]);
 const SENSITIF = new Set(["verify", "verify-admin", "verify-plu-admin", "change", "change-admin", "change-plu-admin", "global-master-save", "global-master-add", "toko-add", "promo-save", "karyawan-add", "karyawan-save", "usage-list", "usage-file-url"]);
 const GAGAL = new Set(["PIN_SALAH", "ADMIN_PIN_SALAH", "PIN_PLU_SALAH"]);
@@ -413,10 +443,12 @@ async function core(event) {
         file_path: path,
       });
       if (error) throw new Error("Gagal mencatat file: " + error.message);
+      await bersihkanPemakaian(sb);
       return reply(200, { ok: true });
     }
     if (action === "usage-list") {
       if (!(await checkAdmin(sb, body.pin))) return reply(200, { ok: false, error: "ADMIN_PIN_SALAH" });
+      await bersihkanPemakaian(sb);
       const { data, error } = await sb.from("aira_usage").select("id,waktu,jenis,kode_toko,nama_toko,tanggal_data,nama_file,ukuran,perangkat,file_path").order("waktu", { ascending: false }).range(0, 1499);
       if (error) throw new Error("Gagal membaca pemakaian: " + error.message);
       const per = new Map();
@@ -457,11 +489,13 @@ async function core(event) {
       if (!kode) return reply(200, { ok: false, error: "KODE_TOKO_KOSONG" });
       if (!Array.isArray(body.items) || body.items.length > 10000) return reply(200, { ok: false, error: "ITEMS_TIDAK_VALID" });
       const updatedAt = new Date().toISOString();
+      const kini = new Date();
+      const items = body.items.filter((it) => !trackerItemLama(it, kini));
       const { error } = await sb
         .from("aira_tracker")
-        .upsert({ kode_toko: kode, items: body.items, updated_at: updatedAt }, { onConflict: "kode_toko" });
+        .upsert({ kode_toko: kode, items, updated_at: updatedAt }, { onConflict: "kode_toko" });
       if (error) throw new Error("Gagal menyimpan tracker: " + error.message);
-      return reply(200, { ok: true, updatedAt });
+      return reply(200, { ok: true, updatedAt, dihapus: body.items.length - items.length });
     }
 
     return reply(400, { ok: false, error: "Action tidak dikenal: " + action });
