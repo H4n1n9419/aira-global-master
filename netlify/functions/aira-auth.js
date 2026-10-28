@@ -181,7 +181,7 @@ async function bersihkanPemakaian(sb) {
   } catch (e) { /* pembersihan tidak boleh menggagalkan permintaan */ }
 }
 
-const TOKEN_ACTIONS = new Set(["global-master-get", "toko-get", "promo-get", "store-get", "tracker-upsert", "karyawan-get", "usage-log", "usage-file-send"]);
+const TOKEN_ACTIONS = new Set(["global-master-get", "toko-get", "promo-get", "store-get", "tracker-upsert", "karyawan-get", "usage-log", "usage-file-send", "so-get", "so-save", "so-reset"]);
 const SENSITIF = new Set(["verify", "verify-admin", "verify-plu-admin", "change", "change-admin", "change-plu-admin", "global-master-save", "global-master-add", "toko-add", "promo-save", "karyawan-add", "karyawan-save", "usage-list", "usage-file-url"]);
 const GAGAL = new Set(["PIN_SALAH", "ADMIN_PIN_SALAH", "PIN_PLU_SALAH"]);
 const BATAS_GAGAL = 10;
@@ -470,6 +470,44 @@ async function core(event) {
       const { data, error } = await sb.storage.from("aira-files").createSignedUrl(path, 120, { download: ada.nama_file || true });
       if (error || !data) return reply(200, { ok: false, error: "FILE_TIDAK_DITEMUKAN" });
       return reply(200, { ok: true, url: data.signedUrl });
+    }
+
+    /* --- SO RAWAN (SO Tebus & SO Pejabat), tersimpan per toko sampai di-reset --- */
+    if (action === "so-get") {
+      const kode = String(body.kodeToko || "").trim().toUpperCase();
+      if (!kode) return reply(200, { ok: false, error: "KODE_TOKO_KOSONG" });
+      const { data, error } = await sb.from("aira_so").select("jenis,judul,tanggal,items,format,updated_at").eq("kode_toko", kode);
+      if (error) throw new Error("Gagal membaca SO: " + error.message);
+      const so = { tebus: null, pejabat: null, custom: null };
+      for (const r of data || []) {
+        if (Object.prototype.hasOwnProperty.call(so, r.jenis)) so[r.jenis] = { judul: r.judul || "", tanggal: r.tanggal || "", items: Array.isArray(r.items) ? r.items : [], format: r.format || null, updated_at: r.updated_at };
+      }
+      return reply(200, { ok: true, so });
+    }
+    if (action === "so-save") {
+      const kode = String(body.kodeToko || "").trim().toUpperCase();
+      const jenis = String(body.jenis || "");
+      if (!kode || !["tebus", "pejabat", "custom"].includes(jenis)) return reply(200, { ok: false, error: "DATA_SO_TIDAK_VALID" });
+      if (!Array.isArray(body.items) || body.items.length > 400) return reply(200, { ok: false, error: "ITEMS_TIDAK_VALID" });
+      const items = [];
+      for (const it of body.items) {
+        if (it && it.s) { items.push({ s: 1 }); continue; }
+        const p = potong(it && it.p, 12).trim();
+        const n = potong(it && it.n, 120).trim();
+        if (/^[A-Za-z0-9]{1,12}$/.test(p) && n) items.push({ p, n });
+      }
+      const updatedAt = new Date().toISOString();
+      const { error } = await sb.from("aira_so").upsert({ kode_toko: kode, jenis, judul: potong(body.judul, 80), tanggal: potong(body.tanggal, 40), items, format: body.format == null ? null : potong(body.format, 1500), updated_at: updatedAt }, { onConflict: "kode_toko,jenis" });
+      if (error) throw new Error("Gagal menyimpan SO: " + error.message);
+      return reply(200, { ok: true, updatedAt });
+    }
+    if (action === "so-reset") {
+      const kode = String(body.kodeToko || "").trim().toUpperCase();
+      const jenis = String(body.jenis || "");
+      if (!kode || !["tebus", "pejabat", "custom"].includes(jenis)) return reply(200, { ok: false, error: "DATA_SO_TIDAK_VALID" });
+      const { error } = await sb.from("aira_so").delete().eq("kode_toko", kode).eq("jenis", jenis);
+      if (error) throw new Error("Gagal mereset SO: " + error.message);
+      return reply(200, { ok: true });
     }
 
     /* --- Tracker EXP per Kode Toko --- */
