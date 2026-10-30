@@ -150,6 +150,19 @@ function cleanKaryawan(nik, nama) {
   return { nik: n, nama: nm };
 }
 const potong = (v, n) => String(v == null ? "" : v).slice(0, n);
+async function bersihkanChecklist(sb) {
+  try {
+    const kini = new Date();
+    const batas = new Date(Date.UTC(kini.getUTCFullYear(), kini.getUTCMonth() - BULAN_SIMPAN, 1)).toISOString().slice(0, 10);
+    const { data } = await sb.from("aira_checklist").select("kode_toko,tanggal,status").lt("tanggal", batas).limit(300);
+    const lama = data || [];
+    if (!lama.length) return;
+    const foto = lama.flatMap((r) => (Array.isArray(r.status) ? r.status : []).flatMap((it) => (Array.isArray(it.foto) ? it.foto : [])));
+    if (foto.length) { try { await sb.storage.from("aira-files").remove(foto); } catch (e) {} }
+    for (const r of lama) await sb.from("aira_checklist").delete().eq("kode_toko", r.kode_toko).eq("tanggal", r.tanggal);
+  } catch (e) { /* pembersihan tidak boleh menggagalkan permintaan */ }
+}
+const DEFAULT_CHECKLIST = [{"id": "d1", "txt": "Lantai disapu dan dipel"}, {"id": "d2", "txt": "Rak dan display dibersihkan dari debu"}, {"id": "d3", "txt": "Kaca pintu dan etalase dibersihkan"}, {"id": "d4", "txt": "Meja kasir dirapikan dan dibersihkan"}, {"id": "d5", "txt": "Tempat sampah dikosongkan"}, {"id": "d6", "txt": "Toilet / gudang dibersihkan"}, {"id": "d7", "txt": "Kulkas dan freezer dilap bagian luar"}, {"id": "d8", "txt": "Area depan toko / parkir disapu"}];
 
 /* Tracker EXP: barang dihapus otomatis 30 hari setelah tanggal EXP-nya lewat.
    Barang yang belum EXP tidak pernah dihapus. Barang tanpa tanggal EXP valid juga tidak dihapus. */
@@ -181,8 +194,8 @@ async function bersihkanPemakaian(sb) {
   } catch (e) { /* pembersihan tidak boleh menggagalkan permintaan */ }
 }
 
-const TOKEN_ACTIONS = new Set(["global-master-get", "toko-get", "promo-get", "store-get", "tracker-upsert", "karyawan-get", "usage-log", "usage-file-send", "so-get", "so-save", "so-reset"]);
-const SENSITIF = new Set(["verify", "verify-admin", "verify-plu-admin", "change", "change-admin", "change-plu-admin", "global-master-save", "global-master-add", "toko-add", "promo-save", "karyawan-add", "karyawan-save", "usage-list", "usage-file-url"]);
+const TOKEN_ACTIONS = new Set(["global-master-get", "toko-get", "promo-get", "store-get", "tracker-upsert", "karyawan-get", "usage-log", "usage-file-send", "so-get", "so-save", "so-reset", "checklist-template-get", "checklist-get", "checklist-save", "checklist-photo-send", "checklist-photo-url"]);
+const SENSITIF = new Set(["verify", "verify-admin", "verify-plu-admin", "change", "change-admin", "change-plu-admin", "global-master-save", "global-master-add", "toko-add", "promo-save", "karyawan-add", "karyawan-save", "usage-list", "usage-file-url", "checklist-template-save"]);
 const GAGAL = new Set(["PIN_SALAH", "ADMIN_PIN_SALAH", "PIN_PLU_SALAH"]);
 const BATAS_GAGAL = 10;
 const JENDELA_MS = 15 * 60 * 1000;
@@ -508,6 +521,69 @@ async function core(event) {
       const { error } = await sb.from("aira_so").delete().eq("kode_toko", kode).eq("jenis", jenis);
       if (error) throw new Error("Gagal mereset SO: " + error.message);
       return reply(200, { ok: true });
+    }
+
+
+    /* --- CHECKLIST KEBERSIHAN: daftar tugas global (Admin), status harian per toko --- */
+    if (action === "checklist-template-get") {
+      const v = await getConfig(sb, "checklist_template");
+      return reply(200, { ok: true, items: Array.isArray(v) ? v : DEFAULT_CHECKLIST });
+    }
+    if (action === "checklist-template-save") {
+      if (!(await checkAdmin(sb, body.pin))) return reply(200, { ok: false, error: "ADMIN_PIN_SALAH" });
+      if (!Array.isArray(body.items) || body.items.length > 60) return reply(200, { ok: false, error: "DATA_TIDAK_VALID" });
+      const items = body.items.map((it) => ({ id: potong(it && it.id, 16) || crypto.randomBytes(4).toString("hex"), txt: potong(it && it.txt, 120).trim() })).filter((it) => it.txt);
+      if (!items.length) return reply(200, { ok: false, error: "DAFTAR_KOSONG" });
+      await setConfig(sb, "checklist_template", items);
+      return reply(200, { ok: true, items });
+    }
+    if (action === "checklist-get") {
+      const kode = String(body.kodeToko || "").trim().toUpperCase();
+      const tanggal = potong(body.tanggal, 10);
+      if (!kode || !tanggal) return reply(200, { ok: false, error: "DATA_TIDAK_VALID" });
+      const { data, error } = await sb.from("aira_checklist").select("status,updated_at").eq("kode_toko", kode).eq("tanggal", tanggal).maybeSingle();
+      if (error) throw new Error("Gagal membaca checklist: " + error.message);
+      return reply(200, { ok: true, status: data && Array.isArray(data.status) ? data.status : [], updatedAt: data ? data.updated_at : null });
+    }
+    if (action === "checklist-save") {
+      const kode = String(body.kodeToko || "").trim().toUpperCase();
+      const tanggal = potong(body.tanggal, 10);
+      if (!kode || !tanggal || !Array.isArray(body.status)) return reply(200, { ok: false, error: "DATA_TIDAK_VALID" });
+      const FOTO_RE = new RegExp("^checklist/" + kode + "/" + tanggal + "/[A-Za-z0-9_-]{1,16}/[A-Za-z0-9._-]{1,80}$");
+      const status = body.status.slice(0, 60).map((it) => {
+        const chk = !!(it && it.chk);
+        const foto = Array.isArray(it && it.foto) ? it.foto.filter((p) => typeof p === "string" && FOTO_RE.test(p)).slice(0, 10) : [];
+        return { id: potong(it && it.id, 16), chk, jam: potong(it && it.jam, 8), oleh: potong(it && it.oleh, 40).trim(), foto: chk ? foto : [] };
+      });
+      const { data: lama } = await sb.from("aira_checklist").select("status").eq("kode_toko", kode).eq("tanggal", tanggal).maybeSingle();
+      const fotoBaru = new Set(status.flatMap((it) => it.foto));
+      const fotoHapus = ((lama && lama.status) || []).flatMap((it) => (Array.isArray(it.foto) ? it.foto : [])).filter((p) => !fotoBaru.has(p));
+      if (fotoHapus.length) { try { await sb.storage.from("aira-files").remove(fotoHapus); } catch (e) {} }
+      const updatedAt = new Date().toISOString();
+      const { error } = await sb.from("aira_checklist").upsert({ kode_toko: kode, tanggal, status, updated_at: updatedAt }, { onConflict: "kode_toko,tanggal" });
+      if (error) throw new Error("Gagal menyimpan checklist: " + error.message);
+      await bersihkanChecklist(sb);
+      return reply(200, { ok: true, updatedAt });
+    }
+
+    if (action === "checklist-photo-send") {
+      const kode = String(body.kodeToko || "").trim().toUpperCase();
+      const tanggal = potong(body.tanggal, 10);
+      const itemId = potong(body.itemId, 16).replace(/[^A-Za-z0-9_-]/g, "");
+      if (!kode || !/^\d{4}-\d{2}-\d{2}$/.test(tanggal) || !itemId) return reply(200, { ok: false, error: "DATA_TIDAK_VALID" });
+      const buf = Buffer.from(String(body.dataB64 || ""), "base64");
+      if (!buf.length || buf.length > 1.5 * 1024 * 1024) return reply(200, { ok: false, error: "FOTO_TERLALU_BESAR" });
+      const path = "checklist/" + kode + "/" + tanggal + "/" + itemId + "/" + Date.now() + "-" + crypto.randomBytes(4).toString("hex") + ".jpg";
+      const { error } = await sb.storage.from("aira-files").upload(path, buf, { contentType: "image/jpeg", upsert: false });
+      if (error) throw new Error("Gagal mengunggah foto: " + error.message);
+      return reply(200, { ok: true, path });
+    }
+    if (action === "checklist-photo-url") {
+      const path = String(body.path || "");
+      if (!/^checklist\/[A-Z0-9]{1,12}\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9_-]{1,16}\/[A-Za-z0-9._-]{1,80}$/.test(path)) return reply(200, { ok: false, error: "PATH_TIDAK_VALID" });
+      const { data, error } = await sb.storage.from("aira-files").createSignedUrl(path, 180);
+      if (error || !data) return reply(200, { ok: false, error: "FILE_TIDAK_DITEMUKAN" });
+      return reply(200, { ok: true, url: data.signedUrl });
     }
 
     /* --- Tracker EXP per Kode Toko --- */
