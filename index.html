@@ -1475,6 +1475,15 @@ body.aira-modern-home.aira-open-simulasi .container>.kartu{display:none!importan
 .aira-menu-card:nth-child(1) .aira-menu-name,
 .aira-menu-card:nth-child(2) .aira-menu-name,
 .aira-menu-card:nth-child(3) .aira-menu-name{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.18)!important;}
+.aira-menu-card:nth-child(5){background:linear-gradient(135deg,#fb923c,#c2410c)!important;}
+.aira-menu-card:nth-child(6){background:linear-gradient(135deg,#34d399,#047857)!important;}
+.aira-menu-card:nth-child(7){background:linear-gradient(135deg,#818cf8,#4338ca)!important;}
+.aira-menu-card:nth-child(5):before,
+.aira-menu-card:nth-child(6):before,
+.aira-menu-card:nth-child(7):before{display:none!important;}
+.aira-menu-card:nth-child(5) .aira-menu-name,
+.aira-menu-card:nth-child(6) .aira-menu-name,
+.aira-menu-card:nth-child(7) .aira-menu-name{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.18)!important;}
 
 /* Home */
 body.aira-modern-home:not(.aira-section-open) #kartuUploadDatabase,
@@ -2151,6 +2160,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
         <label>GM %<input id="iktTargetGM" inputmode="decimal" type="text" placeholder="Contoh: 20,91" autocomplete="off"></label>
         <label>GM RP <span style="font-size:11px;color:#047857;font-weight:700;">(OTOMATIS)</span><input id="iktTargetGMRP" inputmode="numeric" type="text" placeholder="Otomatis: Rp ..." autocomplete="off" readonly></label>
         <label>NET PROFIT<input id="iktTargetNetProfit" inputmode="numeric" type="text" placeholder="Contoh: Rp 50.000.000" autocomplete="off"></label>
+      <label>APC<input id="iktTargetAPC" inputmode="decimal" type="text" placeholder="Contoh: Rp 35.000" autocomplete="off"></label><label>PWP<input id="iktTargetPWP" inputmode="decimal" type="text" placeholder="Contoh: 941" autocomplete="off"></label><label>PSM<input id="iktTargetPSM" inputmode="decimal" type="text" placeholder="Contoh: 3.031" autocomplete="off"></label><label>SEGA<input id="iktTargetSEGA" inputmode="decimal" type="text" placeholder="Contoh: 495" autocomplete="off"></label><label>STD TOKO<input id="iktTargetSTDTOKO" inputmode="decimal" type="text" placeholder="Contoh: 397" autocomplete="off"></label><label>STD MEMBER<input id="iktTargetSTDMEMBER" inputmode="decimal" type="text" placeholder="Contoh: 160" autocomplete="off"></label>
       </div>
 
       <div class="simulasi-ikt-box actual">
@@ -2158,6 +2168,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
         <label>NET SALES<input id="iktActualNetSales" inputmode="numeric" type="text" placeholder="Contoh: Rp 491.031.179" autocomplete="off"></label>
         <label>GM %<input id="iktActualGM" inputmode="decimal" type="text" placeholder="Isi pencapaian GM %" autocomplete="off"></label>
         <label>GM RP <span style="font-size:11px;color:#047857;font-weight:700;">(OTOMATIS)</span><input id="iktActualGMRP" inputmode="numeric" type="text" placeholder="Otomatis: Rp ..." autocomplete="off" readonly></label>
+      <label>APC<input id="iktActualAPC" inputmode="decimal" type="text" placeholder="Isi pencapaian APC" autocomplete="off"></label><label>PWP<input id="iktActualPWP" inputmode="numeric" type="text" placeholder="Isi pencapaian PWP" autocomplete="off"></label><label>PSM<input id="iktActualPSM" inputmode="numeric" type="text" placeholder="Isi pencapaian PSM" autocomplete="off"></label><label>SEGA<input id="iktActualSEGA" inputmode="numeric" type="text" placeholder="Isi pencapaian SEGA" autocomplete="off"></label><label>STD TOKO<input id="iktActualSTDTOKO" inputmode="numeric" type="text" placeholder="Isi pencapaian STD TOKO" autocomplete="off"></label><label>STD MEMBER<input id="iktActualSTDMEMBER" inputmode="numeric" type="text" placeholder="Isi pencapaian STD MEMBER" autocomplete="off"></label>
       </div>
 
       <div class="simulasi-ikt-box hari">
@@ -2175,7 +2186,13 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
           <tr><td>NET SALES</td><td id="iktOutTargetNetSales">—</td><td id="iktOutActualNetSales">—</td><td id="iktGapNetSales">—</td><td id="iktAchNetSales">—</td></tr>
           <tr><td>GM %</td><td id="iktOutTargetGM">—</td><td id="iktOutActualGM">—</td><td id="iktGapGM">—</td><td id="iktAchGM">—</td></tr>
           <tr><td>GM RP</td><td id="iktOutTargetGMRP">—</td><td id="iktOutActualGMRP">—</td><td id="iktGapGMRP">—</td><td id="iktAchGMRP">—</td></tr>
-        </tbody>
+          <tr><td>APC</td><td id="iktOutTargetAPC">—</td><td id="iktOutActualAPC">—</td><td id="iktGapAPC">—</td><td id="iktAchAPC">—</td></tr>
+          <tr><td>PWP</td><td id="iktOutTargetPWP">—</td><td id="iktOutActualPWP">—</td><td id="iktGapPWP">—</td><td id="iktAchPWP">—</td></tr>
+          <tr><td>PSM</td><td id="iktOutTargetPSM">—</td><td id="iktOutActualPSM">—</td><td id="iktGapPSM">—</td><td id="iktAchPSM">—</td></tr>
+          <tr><td>SEGA</td><td id="iktOutTargetSEGA">—</td><td id="iktOutActualSEGA">—</td><td id="iktGapSEGA">—</td><td id="iktAchSEGA">—</td></tr>
+          <tr><td>STD TOKO</td><td id="iktOutTargetSTDTOKO">—</td><td id="iktOutActualSTDTOKO">—</td><td id="iktGapSTDTOKO">—</td><td id="iktAchSTDTOKO">—</td></tr>
+          <tr><td>STD MEMBER</td><td id="iktOutTargetSTDMEMBER">—</td><td id="iktOutActualSTDMEMBER">—</td><td id="iktGapSTDMEMBER">—</td><td id="iktAchSTDMEMBER">—</td></tr>
+          </tbody>
       </table>
     </div>
 
@@ -2201,6 +2218,21 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
         <span id="iktDailyGMLabel">GM YANG DIBUTUHKAN</span>
         <strong id="iktDailyGM">—</strong>
         <small id="iktInfoGM">Target GM% : —</small>
+      </div>
+      <div class="simulasi-ikt-daily-card">
+        <span>SALES TAMBAHAN AGAR GM RP TERCAPAI</span>
+        <strong id="iktTambahanSales">—</strong>
+        <small id="iktInfoTambahanSales">Asumsi GM% tetap seperti actual saat ini</small>
+      </div>
+      <div class="simulasi-ikt-daily-card">
+        <span>STRUK/HARI AGAR STD TOKO 100%</span>
+        <strong id="iktDailySTDTOKO">—</strong>
+        <small id="iktSisaSTDTOKO">Sisa target: —</small>
+      </div>
+      <div class="simulasi-ikt-daily-card">
+        <span>STRUK/HARI AGAR STD MEMBER 100%</span>
+        <strong id="iktDailySTDMEMBER">—</strong>
+        <small id="iktSisaSTDMEMBER">Sisa target: —</small>
       </div>
     </div>
 
@@ -6870,8 +6902,8 @@ function iktAngka(v){
   }else if(x.includes(",")){
     x=x.replace(",",".");
   }else if(x.includes(".")){
-    const parts=x.split(".");
-    if(parts.length>2)x=parts.join("");
+    /* Rupiah tidak pernah berupa pecahan: satu titik pun dianggap pemisah ribuan. */
+    x=x.replace(/\./g,"");
   }
   const n=Number(x);
   return Number.isFinite(n)?n:0;
@@ -7014,6 +7046,83 @@ function hitungSimulasiIKT(){
     gi.textContent=Number.isFinite(tg)?`Target GM% : ${iktPct(tg)} • ${status}`:"Target GM% : —";
   }
 
+
+  {
+    const t=iktAngka(document.getElementById("iktTargetAPC")?.value), a=iktAngka(document.getElementById("iktActualAPC")?.value);
+    const gap=a-t, ach=t?a/t*100:NaN;
+    iktSet("iktOutTargetAPC",t?iktRp(t):"—");
+    iktSet("iktOutActualAPC",a?iktRp(a):"—");
+    iktSet("iktGapAPC",(t||a)?iktSignedRp(gap):"—",(t||a)?iktGapClass(gap):"");
+    iktSet("iktAchAPC",t?iktPct(ach):"—",t?iktAcvClass(ach):"");
+  }
+  {
+    const t=iktAngka(document.getElementById("iktTargetPWP")?.value), a=iktAngka(document.getElementById("iktActualPWP")?.value);
+    const gap=a-t, ach=t?a/t*100:NaN;
+    iktSet("iktOutTargetPWP",t?iktNum(t):"—");
+    iktSet("iktOutActualPWP",a?iktNum(a):"—");
+    iktSet("iktGapPWP",(t||a)?(gap>0?"+":"")+iktNum(gap):"—",(t||a)?iktGapClass(gap):"");
+    iktSet("iktAchPWP",t?iktPct(ach):"—",t?iktAcvClass(ach):"");
+  }
+  {
+    const t=iktAngka(document.getElementById("iktTargetPSM")?.value), a=iktAngka(document.getElementById("iktActualPSM")?.value);
+    const gap=a-t, ach=t?a/t*100:NaN;
+    iktSet("iktOutTargetPSM",t?iktNum(t):"—");
+    iktSet("iktOutActualPSM",a?iktNum(a):"—");
+    iktSet("iktGapPSM",(t||a)?(gap>0?"+":"")+iktNum(gap):"—",(t||a)?iktGapClass(gap):"");
+    iktSet("iktAchPSM",t?iktPct(ach):"—",t?iktAcvClass(ach):"");
+  }
+  {
+    const t=iktAngka(document.getElementById("iktTargetSEGA")?.value), a=iktAngka(document.getElementById("iktActualSEGA")?.value);
+    const gap=a-t, ach=t?a/t*100:NaN;
+    iktSet("iktOutTargetSEGA",t?iktNum(t):"—");
+    iktSet("iktOutActualSEGA",a?iktNum(a):"—");
+    iktSet("iktGapSEGA",(t||a)?(gap>0?"+":"")+iktNum(gap):"—",(t||a)?iktGapClass(gap):"");
+    iktSet("iktAchSEGA",t?iktPct(ach):"—",t?iktAcvClass(ach):"");
+  }
+  {
+    const t=iktAngka(document.getElementById("iktTargetSTDTOKO")?.value), a=iktAngka(document.getElementById("iktActualSTDTOKO")?.value);
+    const gap=a-t, ach=t?a/t*100:NaN;
+    iktSet("iktOutTargetSTDTOKO",t?iktNum(t):"—");
+    iktSet("iktOutActualSTDTOKO",a?iktNum(a):"—");
+    iktSet("iktGapSTDTOKO",(t||a)?(gap>0?"+":"")+iktNum(gap):"—",(t||a)?iktGapClass(gap):"");
+    iktSet("iktAchSTDTOKO",t?iktPct(ach):"—",t?iktAcvClass(ach):"");
+  }
+  {
+    const t=iktAngka(document.getElementById("iktTargetSTDMEMBER")?.value), a=iktAngka(document.getElementById("iktActualSTDMEMBER")?.value);
+    const gap=a-t, ach=t?a/t*100:NaN;
+    iktSet("iktOutTargetSTDMEMBER",t?iktNum(t):"—");
+    iktSet("iktOutActualSTDMEMBER",a?iktNum(a):"—");
+    iktSet("iktGapSTDMEMBER",(t||a)?(gap>0?"+":"")+iktNum(gap):"—",(t||a)?iktGapClass(gap):"");
+    iktSet("iktAchSTDMEMBER",t?iktPct(ach):"—",t?iktAcvClass(ach):"");
+  }
+
+  /* SALES TAMBAHAN AGAR GM RP TERCAPAI: pada GM% actual saat ini, berapa Sales tambahan
+     dibutuhkan untuk menutup kekurangan GM RP (gap GM RP). */
+  {
+    const gapGMRP=tr-ar, el=document.getElementById("iktTambahanSales"), info=document.getElementById("iktInfoTambahanSales");
+    if(gapGMRP>0 && ag>0){
+      const tambahan=gapGMRP/(ag/100);
+      iktSet("iktTambahanSales",iktRp(tambahan),"ikt-neg");
+      if(info) info.textContent=`Pada GM% actual ${iktPct(ag)}, untuk menutup GAP GM RP ${iktSignedRp(-gapGMRP)}`;
+    }else if(gapGMRP<=0){
+      iktSet("iktTambahanSales","Tercapai","ikt-pos");
+      if(info) info.textContent="GM RP sudah mencapai target";
+    }else{
+      iktSet("iktTambahanSales","—");
+      if(info) info.textContent="Isi Actual GM % untuk menghitung";
+    }
+  }
+
+
+  /* STRUK/HARI AGAR STD TOKO & STD MEMBER CAPAI 100% (pola sama seperti TARGET SALES/HARI & GM RP/HARI) */
+  [["STDTOKO","iktDailySTDTOKO","iktSisaSTDTOKO"],["STDMEMBER","iktDailySTDMEMBER","iktSisaSTDMEMBER"]].forEach(([key,idDaily,idSisa])=>{
+    const t=iktAngka(document.getElementById("iktTarget"+key)?.value), a=iktAngka(document.getElementById("iktActual"+key)?.value);
+    const sisa=Math.max(t-a,0), daily=sisaHari>0?sisa/sisaHari:NaN;
+    const elD=document.getElementById(idDaily), elS=document.getElementById(idSisa);
+    if(elD) elD.textContent=t?(sisa?(sisaHari>0?iktNum(Math.ceil(daily))+" struk":"—"):"Tercapai"):"—";
+    if(elS) elS.textContent=t?(sisa?`Sisa target: ${iktNum(sisa)} struk`:`Target tercapai: +${iktNum(a-t)} struk`):"Sisa target: —";
+  });
+
   const note=document.getElementById("iktCatatan");
   if(note){
     if(totalHari && hariBerjalan>totalHari)note.textContent="Hari berjalan melebihi jumlah hari periode. Periksa kembali input hari.";
@@ -7055,6 +7164,8 @@ function bagikanSimulasiIKT(){
   const fmtMoney=v=>Number.isFinite(v)?"Rp "+Math.round(v).toLocaleString("id-ID"):"—";
   const fmtPct=v=>Number.isFinite(v)?v.toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2})+"%":"—";
   const fmtGap=v=>!Number.isFinite(v)?"—":(v>=0?"+Rp ":"-Rp ")+Math.abs(Math.round(v)).toLocaleString("id-ID");
+  const fmtNum=v=>Number.isFinite(v)?Math.round(v).toLocaleString("id-ID"):"—";
+  const fmtGapNum=v=>!Number.isFinite(v)?"—":(v>=0?"+":"-")+Math.abs(Math.round(v)).toLocaleString("id-ID");
   const fmtGmGap=v=>!Number.isFinite(v)?"—":(v>=0?"+":"-")+Math.abs(v).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
   const now=new Date().toLocaleDateString("id-ID",{day:"2-digit",month:"2-digit",year:"numeric"});
   const lines=[
@@ -7098,6 +7209,51 @@ function bagikanSimulasiIKT(){
       `STATUS  : ${achR>=100 ? "✅ TERCAPAI" : "❌ TIDAK TERCAPAI"}`
     ] : []),
     "",
+    "",
+
+    "💳 *APC*",
+    `TARGET  : ${fmtMoney(iktAngka(document.getElementById("iktTargetAPC")?.value))}`,
+    `ACTUAL  : ${fmtMoney(iktAngka(document.getElementById("iktActualAPC")?.value))}`,
+    `GAP     : ${fmtGap(iktAngka(document.getElementById("iktActualAPC")?.value)-iktAngka(document.getElementById("iktTargetAPC")?.value))}`,
+    `ACV     : ${(()=>{const t=iktAngka(document.getElementById("iktTargetAPC")?.value),a=iktAngka(document.getElementById("iktActualAPC")?.value);return fmtPct(t?a/t*100:NaN);})()}`,
+
+    "🎁 *PWP*",
+    `TARGET  : ${fmtNum(iktAngka(document.getElementById("iktTargetPWP")?.value))}`,
+    `ACTUAL  : ${fmtNum(iktAngka(document.getElementById("iktActualPWP")?.value))}`,
+    `GAP     : ${fmtGapNum(iktAngka(document.getElementById("iktActualPWP")?.value)-iktAngka(document.getElementById("iktTargetPWP")?.value))}`,
+    `ACV     : ${(()=>{const t=iktAngka(document.getElementById("iktTargetPWP")?.value),a=iktAngka(document.getElementById("iktActualPWP")?.value);return fmtPct(t?a/t*100:NaN);})()}`,
+
+    "🎯 *PSM*",
+    `TARGET  : ${fmtNum(iktAngka(document.getElementById("iktTargetPSM")?.value))}`,
+    `ACTUAL  : ${fmtNum(iktAngka(document.getElementById("iktActualPSM")?.value))}`,
+    `GAP     : ${fmtGapNum(iktAngka(document.getElementById("iktActualPSM")?.value)-iktAngka(document.getElementById("iktTargetPSM")?.value))}`,
+    `ACV     : ${(()=>{const t=iktAngka(document.getElementById("iktTargetPSM")?.value),a=iktAngka(document.getElementById("iktActualPSM")?.value);return fmtPct(t?a/t*100:NaN);})()}`,
+
+    "🎉 *SEGA*",
+    `TARGET  : ${fmtNum(iktAngka(document.getElementById("iktTargetSEGA")?.value))}`,
+    `ACTUAL  : ${fmtNum(iktAngka(document.getElementById("iktActualSEGA")?.value))}`,
+    `GAP     : ${fmtGapNum(iktAngka(document.getElementById("iktActualSEGA")?.value)-iktAngka(document.getElementById("iktTargetSEGA")?.value))}`,
+    `ACV     : ${(()=>{const t=iktAngka(document.getElementById("iktTargetSEGA")?.value),a=iktAngka(document.getElementById("iktActualSEGA")?.value);return fmtPct(t?a/t*100:NaN);})()}`,
+
+    "🏬 *STD TOKO*",
+    `TARGET  : ${fmtNum(iktAngka(document.getElementById("iktTargetSTDTOKO")?.value))}`,
+    `ACTUAL  : ${fmtNum(iktAngka(document.getElementById("iktActualSTDTOKO")?.value))}`,
+    `GAP     : ${fmtGapNum(iktAngka(document.getElementById("iktActualSTDTOKO")?.value)-iktAngka(document.getElementById("iktTargetSTDTOKO")?.value))}`,
+    `ACV     : ${(()=>{const t=iktAngka(document.getElementById("iktTargetSTDTOKO")?.value),a=iktAngka(document.getElementById("iktActualSTDTOKO")?.value);return fmtPct(t?a/t*100:NaN);})()}`,
+
+    "👥 *STD MEMBER*",
+    `TARGET  : ${fmtNum(iktAngka(document.getElementById("iktTargetSTDMEMBER")?.value))}`,
+    `ACTUAL  : ${fmtNum(iktAngka(document.getElementById("iktActualSTDMEMBER")?.value))}`,
+    `GAP     : ${fmtGapNum(iktAngka(document.getElementById("iktActualSTDMEMBER")?.value)-iktAngka(document.getElementById("iktTargetSTDMEMBER")?.value))}`,
+    `ACV     : ${(()=>{const t=iktAngka(document.getElementById("iktTargetSTDMEMBER")?.value),a=iktAngka(document.getElementById("iktActualSTDMEMBER")?.value);return fmtPct(t?a/t*100:NaN);})()}`,
+    "",
+    `💰 *SALES TAMBAHAN AGAR GM RP TERCAPAI*`,
+    (()=>{const gapGMRP=tr-ar; if(gapGMRP>0 && ag>0) return `TAMBAHAN SALES : ${fmtMoney(gapGMRP/(ag/100))} (pada GM% actual ${fmtPct(ag)})`; if(gapGMRP<=0) return "STATUS : ✅ GM RP SUDAH TERCAPAI"; return "TAMBAHAN SALES : —";})(),
+    "",
+    `🏬 *STRUK/HARI AGAR STD TOKO 100%*`,
+    (()=>{const t=iktAngka(document.getElementById("iktTargetSTDTOKO")?.value),a=iktAngka(document.getElementById("iktActualSTDTOKO")?.value),sisa=Math.max(t-a,0);if(!t)return "—";if(!sisa)return "✅ Target tercapai";return `${sisaHari>0?fmtNum(Math.ceil(sisa/sisaHari)):"—"} struk/hari (sisa ${fmtNum(sisa)} struk)`;})(),
+    `👥 *STRUK/HARI AGAR STD MEMBER 100%*`,
+    (()=>{const t=iktAngka(document.getElementById("iktTargetSTDMEMBER")?.value),a=iktAngka(document.getElementById("iktActualSTDMEMBER")?.value),sisa=Math.max(t-a,0);if(!t)return "—";if(!sisa)return "✅ Target tercapai";return `${sisaHari>0?fmtNum(Math.ceil(sisa/sisaHari)):"—"} struk/hari (sisa ${fmtNum(sisa)} struk)`;})(),
     `💰 *NET PROFIT*`,
     `TARGET NET PROFIT : ${Number.isFinite(targetNetProfit)?"Rp. "+Math.round(targetNetProfit).toLocaleString("id-ID"):"—"}`,
     "",
@@ -7129,7 +7285,7 @@ function bagikanSimulasiIKT(){
 }
 
 function resetSimulasiIKT(){
-  ["iktTargetNetSales","iktTargetGM","iktTargetGMRP","iktTargetNetProfit","iktActualNetSales","iktActualGM","iktActualGMRP","iktJumlahHari","iktHariBerjalan"].forEach(id=>{const e=document.getElementById(id);if(e)e.value="";});
+  ["iktTargetNetSales","iktTargetGM","iktTargetGMRP","iktTargetNetProfit","iktActualNetSales","iktActualGM","iktActualGMRP","iktJumlahHari","iktHariBerjalan","iktTargetAPC","iktTargetPWP","iktTargetPSM","iktTargetSEGA","iktTargetSTDTOKO","iktTargetSTDMEMBER","iktActualAPC","iktActualPWP","iktActualPSM","iktActualSEGA","iktActualSTDTOKO","iktActualSTDMEMBER"].forEach(id=>{const e=document.getElementById(id);if(e)e.value="";});
   try{localStorage.removeItem(IKT_TARGET_STORAGE_KEY);}catch(e){}
   hitungSimulasiIKT();
 }
