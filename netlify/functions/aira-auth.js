@@ -194,8 +194,8 @@ async function bersihkanPemakaian(sb) {
   } catch (e) { /* pembersihan tidak boleh menggagalkan permintaan */ }
 }
 
-const TOKEN_ACTIONS = new Set(["global-master-get", "toko-get", "promo-get", "store-get", "tracker-upsert", "karyawan-get", "usage-log", "usage-file-send", "so-get", "so-save", "so-reset", "checklist-template-get", "checklist-get", "checklist-save", "checklist-photo-send", "checklist-photo-url"]);
-const SENSITIF = new Set(["verify", "verify-admin", "verify-plu-admin", "change", "change-admin", "change-plu-admin", "global-master-save", "global-master-add", "toko-add", "promo-save", "karyawan-add", "karyawan-save", "usage-list", "usage-file-url", "checklist-template-save"]);
+const TOKEN_ACTIONS = new Set(["global-master-get", "toko-get", "promo-get", "store-get", "tracker-upsert", "karyawan-get", "usage-log", "usage-file-send", "so-get", "so-save", "so-reset", "checklist-template-get", "checklist-get", "checklist-save", "checklist-photo-send", "checklist-photo-url", "topup-label-get"]);
+const SENSITIF = new Set(["verify", "verify-admin", "verify-plu-admin", "change", "change-admin", "change-plu-admin", "global-master-save", "global-master-add", "toko-add", "promo-save", "karyawan-add", "karyawan-save", "usage-list", "usage-file-url", "checklist-template-save", "topup-label-save"]);
 const GAGAL = new Set(["PIN_SALAH", "ADMIN_PIN_SALAH", "PIN_PLU_SALAH"]);
 const BATAS_GAGAL = 10;
 const JENDELA_MS = 15 * 60 * 1000;
@@ -383,6 +383,24 @@ async function core(event) {
       const { error } = await sb.from("aira_promo").upsert({ kategori, periode, items, updated_at: new Date().toISOString() }, { onConflict: "kategori" });
       if (error) throw new Error("Gagal menyimpan daftar promo: " + error.message);
       return reply(200, { ok: true, kategori, periode, total: items.length });
+    }
+
+    /* --- Label Jenis Top Up (mis. VIRGO, GOPAY), berdasarkan kode pk_topup --- */
+    if (action === "topup-label-get") {
+      const v = await getConfig(sb, "topup_labels");
+      return reply(200, { ok: true, labels: v && typeof v === "object" ? v : {} });
+    }
+    if (action === "topup-label-save") {
+      const isAdmin = await checkAdmin(sb, body.pin);
+      const isPlu = isAdmin ? false : await checkPluPin(sb, body.pin);
+      if (!isAdmin && !isPlu) return reply(200, { ok: false, error: "PIN_SALAH" });
+      const kode = potong(body.kode, 20).trim();
+      const nama = potong(body.nama, 30).trim().toUpperCase();
+      if (!kode || !nama) return reply(200, { ok: false, error: "DATA_TIDAK_VALID" });
+      const labels = (await getConfig(sb, "topup_labels")) || {};
+      labels[kode] = nama;
+      await setConfig(sb, "topup_labels", labels);
+      return reply(200, { ok: true, labels });
     }
 
     /* --- Daftar Karyawan (NIK + nama) --- */
