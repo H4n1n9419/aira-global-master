@@ -1711,7 +1711,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
 <div id="airaStoreIdentity" class="kartu aira-store-identity" style="display:block;margin-top:12px;">
   <div class="store-sync-head"><div><div class="store-sync-title">🏪 IDENTITAS TOKO</div><div class="store-sync-sub">Kode + nama toko menjadi ruang data bersama antar-HP</div></div><span id="airaSyncBadge" class="store-sync-badge local">LOCAL</span></div>
   <div class="store-sync-grid">
-    <div><label>KODE TOKO</label><input id="airaKodeTokoSync" type="text" autocomplete="off" placeholder="Contoh: 1G4Q"></div>
+    <div><label>KODE TOKO</label><input id="airaKodeTokoSync" type="text" autocomplete="off" placeholder="1GXX"></div>
     <div><label>NAMA TOKO</label><input id="airaNamaTokoSync" type="text" autocomplete="off" placeholder="Nama toko"></div>
   </div>
   <div class="store-sync-actions"><button type="button" class="store-sync-save" onclick="airaSimpanIdentitasToko()">💾 SIMPAN & SINKRONKAN</button><button type="button" class="store-sync-now" id="btnSyncManualAdmin" onclick="airaManualSyncStore()" style="display:none;">🔐 SYNC MANUAL ADMIN</button></div>
@@ -1938,6 +1938,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
 <button class="btn" id="btnUbahPinAdmin" onclick="ubahPinAdminMaster()" style="background:#ffedd5;color:#9a3412;" type="button">🔑 Ubah PIN Admin Penuh</button>
 <button class="btn" id="btnUbahPinPLU" onclick="ubahPinPLUOnly()" style="background:#dcfce7;color:#166534;" type="button">➕ Ubah PIN Tambah PLU</button>
 <button class="btn" onclick="togglePasteBanyakPLU()" style="background:#d1fae5;color:#065f46;" type="button">📋 Paste Banyak PLU</button>
+<button class="btn" id="btnLabelTopup" onclick="airaLabelTopupAdmin()" style="background:#fef9c3;color:#854d0e;" type="button">🏷️ Label Jenis Top Up</button>
 <button class="btn" id="btnTambahKaryawan" onclick="tambahKaryawanAdmin()" style="background:#e0f2fe;color:#075985;" type="button">👤 Tambah NIK & Nama</button>
 <button class="btn" id="btnImporKaryawan" onclick="document.getElementById('fileKaryawanExcel').click()" style="background:#cffafe;color:#155e75;" type="button">📥 Impor Excel NIK & Nama</button>
 <input id="fileKaryawanExcel" type="file" accept=".xlsx,.xls" style="display:none" onchange="imporKaryawanExcel(this)"/>
@@ -2015,7 +2016,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
 </div>
 <div class="kartu" id="kartuAdmin" style="margin-top:14px;">
 <div class="aira-admin-head">🔐 ADMIN</div>
-<div class="aira-admin-sub">Kelola Master PLU, daftar toko, daftar promo, PIN, dan password. Tekan "Admin Master" lalu masukkan PIN.</div>
+
 <div id="kartuAdminIsi"></div>
 </div>
 <div class="kartu" id="areaRekapPromo" style="margin-top:14px;">
@@ -2083,7 +2084,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
         <span id="expStoreBadge" class="exp-store-box-badge">BELUM DISET</span>
       </div>
       <div class="exp-store-grid">
-        <div><label>KODE TOKO</label><input id="expTrackerKodeToko" type="text" autocomplete="off" placeholder="Contoh: 1G4Q"></div>
+        <div><label>KODE TOKO</label><input id="expTrackerKodeToko" type="text" autocomplete="off" placeholder="1GXX"></div>
         <div><label>NAMA TOKO</label><input id="expTrackerNamaToko" type="text" autocomplete="off" placeholder="Nama toko"></div>
       </div>
       <div class="exp-store-actions">
@@ -4193,6 +4194,7 @@ function prosesData(){
         member,
         charity,
         nom_topup,
+        pk_topup,
         date_tx,
         time_tx
       FROM tx_tsale
@@ -4322,6 +4324,18 @@ function airaBonCocokBarang(faktur, kata, indeks){
   return daftar.some(t => token.every(k => t.includes(k)));
 }
 
+function airaKodeTokoAktif(){
+  try{ const t=document.getElementById("kodeToko"); const v=t&&t.textContent?t.textContent.trim():""; if(v&&v!=="—") return v; }catch(e){}
+  try{ return (airaGetStoreIdentity().kode||""); }catch(e){ return ""; }
+}
+function airaCocokNoBon(faktur,kata){
+  const f=normal(faktur), k=normal(kata);
+  if(!k) return true;
+  if(f.includes(k)) return true;
+  const kode=normal(airaKodeTokoAktif());
+  if(kode) return normal(kode+"-"+faktur).includes(k) || normal(kode+faktur).includes(k);
+  return false;
+}
 function tampilBonTable(rows){
 
   const tbody =
@@ -4397,7 +4411,7 @@ function tampilBonTable(rows){
   const hasil =
     kata
       ? semuaBon.filter(r =>
-          normal(r.faktur).includes(normal(kata)) ||
+          airaCocokNoBon(r.faktur, kata) ||
           (indeksItem && airaBonCocokBarang(r.faktur, kata, indeksItem))
         )
       : semuaBon;
@@ -4543,6 +4557,39 @@ function kategoriBonKhusus(r){
   if (angka(r.charity) > 0) return "DONASI";
   return "DONASI";
 }
+let airaLabelTopup={};
+let airaIdxJenisTopup={kunci:"",map:null};
+function airaIndexJenisTopup(rows){
+  const b=rows&&rows[0];
+  if(!b||!b.date_tx||b.user_id==null) return new Map();
+  const tgl=String(b.date_tx).trim().slice(0,10), usr=b.user_id;
+  const kunci=tgl+"|"+usr+"|"+rows.length;
+  if(airaIdxJenisTopup.kunci===kunci && airaIdxJenisTopup.map) return airaIdxJenisTopup.map;
+  const byBill=new Map(), byPk=new Map();
+  try{
+    hasilSQL(`SELECT bill_no, body1 FROM log_receipt_prn WHERE SUBSTR(date_tx,1,10)=? AND user_id=? AND body1 LIKE '%Top up Kembalian%'`,[tgl,usr]).forEach(r=>{
+      const m=String(r.body1||"").match(/Top up Kembalian\s+([A-Za-z0-9.-]+)/i);
+      if(m) byBill.set(airaKunciBon(r.bill_no), m[1].trim().toUpperCase());
+    });
+    rows.forEach(r=>{
+      const nama=byBill.get(airaKunciBon(r.faktur)), kode=String(r.pk_topup||"").trim();
+      if(nama && kode && !byPk.has(kode)) byPk.set(kode,nama);
+    });
+  }catch(e){ console.warn("Indeks jenis top up gagal", e); }
+  const map={byBill,byPk};
+  airaIdxJenisTopup={kunci,map};
+  return map;
+}
+function airaLabelJenisTopup(r,idxStruk){
+  if(idxStruk){
+    const nama=idxStruk.byBill.get(airaKunciBon(r&&r.faktur)) || idxStruk.byPk.get(String(r&&r.pk_topup||"").trim());
+    if(nama) return "TOP UP "+nama;
+  }
+  const kode=String(r&&r.pk_topup||"").trim();
+  if(!kode) return "TOP UP";
+  const nama=airaLabelTopup[kode];
+  return nama ? "TOP UP "+nama : "TOP UP (kode tidak dikenal)";
+}
 
 function tampilBonDonasiTopup(rows){
   const tbody = document.getElementById("isiBonDonasiTopup");
@@ -4595,20 +4642,22 @@ function tampilBonDonasiTopup(rows){
   document.getElementById("totalBonTopupDonasi").textContent = khusus.length + " Struk";
   judul.textContent = "✨ DAFTAR NO BON TOP UP DAN DONASI (" + khusus.length + " STRUK)";
 
-  const hasil = kata ? khusus.filter(r => normal(r.faktur).includes(kata)) : khusus;
+  const hasil = kata ? khusus.filter(r => airaCocokNoBon(r.faktur, kata)) : khusus;
   info.textContent = kata ? ("Ditemukan " + hasil.length + " dari " + khusus.length + " struk") : "";
   tbody.innerHTML = "";
   if(!hasil.length){
     tbody.innerHTML = '<tr><td colspan="4" class="kosong">' + (kata ? "No Bon tidak ditemukan" : "Tidak ada bon top up/donasi khusus") + '</td></tr>';
     return;
   }
+  const idxStruk = airaIndexJenisTopup(rows);
   hasil.forEach(r => {
     const tr = document.createElement("tr");
     const jenisKhusus = kategoriBonKhusus(r);
     tr.classList.add("baris-bon", "baris-bon-khusus");
     tr.classList.add(jenisKhusus === "TOP UP" ? "baris-topup" : "baris-donasi");
     if (fakturKhususTerpilih && normal(fakturKhususTerpilih) === normal(r.faktur)) tr.classList.add("bon-terpilih");
-    const vals = [r.faktur || "", jenisKhusus, rupiah(Math.abs(angka(r.total_faktur))), formatJamTransaksi(r.time_tx)];
+    const labelJenis = jenisKhusus === "TOP UP" ? airaLabelJenisTopup(r, idxStruk) : jenisKhusus;
+    const vals = [r.faktur || "", labelJenis, rupiah(Math.abs(angka(r.total_faktur))), formatJamTransaksi(r.time_tx)];
     vals.forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
     tr.onclick = () => {
       fakturTerpilih = "";
@@ -4787,7 +4836,7 @@ async function bukaAdminMasterPLU(){
     airaUpdateManualSyncAccess();
     const panel=document.getElementById("panelAdminMasterPLU");
     if(panel)panel.style.display="block";
-    const fullOnlyIds=["btnUploadMasterPLU","btnEksporMaster","btnEksporHTMLMaster","btnUbahPasswordAIRA","btnUbahPinAdmin","btnUbahPinPLU","btnPublishMasterGlobal","cariAdminMaster","areaDaftarMasterAdmin","btnImporKaryawan","btnDashboardPemakaian","panelDashboardPemakaian","btnAturChecklist"];
+    const fullOnlyIds=["btnUploadMasterPLU","btnEksporMaster","btnEksporHTMLMaster","btnUbahPasswordAIRA","btnUbahPinAdmin","btnUbahPinPLU","btnPublishMasterGlobal","cariAdminMaster","areaDaftarMasterAdmin","btnImporKaryawan","btnDashboardPemakaian","panelDashboardPemakaian","btnAturChecklist","btnLabelTopup"];
     fullOnlyIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=role==="FULL"?"":"none";});
     const title=document.getElementById("judulAdminMasterPLU");
     if(title) title.textContent=role==="FULL"?"🔐 ADMIN DATABASE MASTER PLU":"➕ ADMIN TAMBAH PLU";
@@ -7365,6 +7414,7 @@ tampilFile();
         try{ airaSyncToko(); }catch(e){}
         try{ if(typeof window.airaPromoSinkron==="function") window.airaPromoSinkron(); }catch(e){}
         try{ if(typeof window.soSegarServer==="function") window.soSegarServer(); }catch(e){}
+        try{ if(typeof airaSyncLabelTopup==="function") airaSyncLabelTopup(); }catch(e){}
         try{ if(typeof airaSyncKaryawan==="function") airaSyncKaryawan(); if(typeof airaCatatPemakaian==="function") airaCatatPemakaian("buka"); }catch(e){}
       }else{
         error.textContent="Password salah. Silakan coba lagi.";
@@ -8583,7 +8633,7 @@ function pilihTrackerPLU(plu){
     var box=document.getElementById("soTokoBox"); if(!box) return;
     var h='<div style="border:1px solid #fdba74;border-radius:14px;padding:12px;background:#fff7ed;margin-bottom:12px;">';
     h+='<div style="font-weight:950;color:#9a3412;margin-bottom:8px;">🏪 TOKO</div>';
-    h+='<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><div><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">KODE TOKO</div><input class="so-in" id="soKodeToko" autocomplete="off" placeholder="CONTOH: 1G4Q" value="'+esc(toko.kode)+'"/></div>';
+    h+='<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><div><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">KODE TOKO</div><input class="so-in" id="soKodeToko" autocomplete="off" placeholder="1GXX" value="'+esc(toko.kode)+'"/></div>';
     h+='<div><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">NAMA TOKO</div><input class="so-in" id="soNamaToko" autocomplete="off" placeholder="NAMA TOKO" value="'+esc(toko.nama)+'"/></div></div>';
     h+='<button class="so-btn" type="button" style="background:#ea580c;color:#fff;margin-top:8px;" onclick="soSimpanToko()">💾 SIMPAN TOKO</button>';
     h+='<div style="font-size:12px;color:#9a3412;margin-top:8px;">'+(toko.kode?'SO tersimpan untuk <b>'+esc(toko.kode+(toko.nama?" "+toko.nama:""))+'</b>. Toko lain tidak melihat SO ini.':'Isi kode toko dulu. SO tersimpan per toko.')+'</div></div>';
@@ -8841,7 +8891,7 @@ function pilihTrackerPLU(plu){
     var box=document.getElementById("clTokoBox"); if(!box) return;
     var h='<div style="border:1px solid #86efac;border-radius:14px;padding:12px;background:#f0fdf4;margin-bottom:12px;">';
     h+='<div style="font-weight:950;color:#166534;margin-bottom:8px;">🏪 TOKO</div>';
-    h+='<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><div><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">KODE TOKO</div><input class="so-in" id="clKodeToko" autocomplete="off" placeholder="CONTOH: 1G4Q" value="'+esc(toko.kode)+'"/></div>';
+    h+='<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><div><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">KODE TOKO</div><input class="so-in" id="clKodeToko" autocomplete="off" placeholder="1GXX" value="'+esc(toko.kode)+'"/></div>';
     h+='<div><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">NAMA TOKO</div><input class="so-in" id="clNamaToko" autocomplete="off" placeholder="NAMA TOKO" value="'+esc(toko.nama)+'"/></div></div>';
     h+='<button class="so-btn" type="button" style="background:#16a34a;color:#fff;margin-top:8px;" onclick="clSimpanToko()">💾 SIMPAN TOKO</button>';
     h+='<div style="font-size:12px;color:#166534;margin-top:8px;">'+(toko.kode?'Checklist untuk <b>'+esc(toko.kode+(toko.nama?" "+toko.nama:""))+'</b>. Toko lain tidak melihat checklist ini.':'Isi kode toko dulu.')+'</div></div>';
@@ -9038,6 +9088,35 @@ function pilihTrackerPLU(plu){
     document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible") segarBerkala(); });
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mulai); else mulai();
+})();
+</script>
+<script id="airaLabelTopup">
+(function(){
+  window.airaSyncLabelTopup=async function(){
+    try{ const r=await airaStoreRequest({action:"topup-label-get"}); if(r&&r.labels) airaLabelTopup=r.labels; }catch(e){}
+  };
+  window.airaLabelTopupAdmin=async function(){
+    if(airaAdminRole!=="FULL"&&airaAdminRole!=="PLU_ONLY"){ alert("Buka Admin Master dan masukkan PIN terlebih dahulu."); return; }
+    const kode=prompt("Masukkan kode Top Up (lihat di daftar Top Up & Donasi, dalam tanda kurung).\nContoh: 1007076648");
+    if(kode===null) return;
+    const k=String(kode).trim();
+    if(!k){ alert("Kode wajib diisi."); return; }
+    const lama=airaLabelTopup[k]||"";
+    const nama=prompt("Nama untuk kode "+k+" (contoh: VIRGO atau GOPAY):",lama);
+    if(nama===null) return;
+    const n=String(nama).trim();
+    if(!n){ alert("Nama wajib diisi."); return; }
+    try{
+      const r=await airaStoreRequest({action:"topup-label-save",pin:airaAdminSessionPin,kode:k,nama:n});
+      airaLabelTopup=r.labels||airaLabelTopup;
+      if(typeof dataBon!=="undefined" && Array.isArray(dataBon) && dataBon.length) tampilBonDonasiTopup(dataBon);
+      alert("Kode "+k+" diberi nama \""+n+"\" untuk semua HP.");
+    }catch(e){
+      const m={PIN_SALAH:"PIN tidak sesuai.",DATA_TIDAK_VALID:"Kode atau nama tidak valid."}[e.message];
+      alert("Gagal menyimpan: "+(m||e.message||"server offline"));
+    }
+  };
+  airaSyncLabelTopup();
 })();
 </script>
 <script id="airaShareTarget">
