@@ -7552,9 +7552,10 @@ tampilFile();
       }
       return false;
     }catch(serverError){
-      /* HTML lokal tetap bisa dibuka saat internet/server sedang tidak tersedia,
-         memakai password terakhir yang tersimpan di perangkat. */
-      return await airaPasswordCocokCache(password);
+      /* Login cloud wajib diverifikasi server. Cache lokal tidak menerbitkan token,
+         sehingga tidak boleh membuka sesi yang akan gagal pada permintaan database. */
+      console.warn("Verifikasi server AIRA gagal:", serverError);
+      return false;
     }
   }
 
@@ -7578,7 +7579,7 @@ tampilFile();
         try{ if(typeof airaSyncLabelTopup==="function") airaSyncLabelTopup(); }catch(e){}
         try{ if(typeof airaSyncKaryawan==="function") airaSyncKaryawan(); if(typeof airaCatatPemakaian==="function") airaCatatPemakaian("buka"); }catch(e){}
       }else{
-        error.textContent="Password salah. Silakan coba lagi.";
+        error.textContent="Password salah atau server belum dapat diverifikasi. Periksa koneksi internet lalu coba lagi.";
         input.value=""; input.focus();
       }
     }catch(e){
@@ -7930,7 +7931,16 @@ function airaSimpanIdentitasToko(){
   renderTrackerExp();
   airaSyncStore(true).then(()=>alert("Toko tersimpan. Master PLU tetap global; Tracker EXP memakai KODE TOKO "+kode+"."));
 }
-async function airaStoreRequest(payload){payload=Object.assign({token:airaTokenAmbil()},payload);const r=await fetch(AIRA_STORE_SYNC_API,{method:"POST",headers:{"content-type":"application/json"},cache:"no-store",body:JSON.stringify(payload)});let d={};try{d=await r.json();}catch(e){}if(d&&d.error==="TOKEN_TIDAK_VALID")airaTokenKadaluarsa();if(!r.ok||d.ok===false)throw new Error(d.error||"SERVER_ERROR");return d;}
+async function airaStoreRequest(payload){
+  const token=airaTokenAmbil();
+  if(!token){airaTokenKadaluarsa();throw new Error("TOKEN_TIDAK_VALID");}
+  payload=Object.assign({token},payload);
+  const r=await fetch(AIRA_STORE_SYNC_API,{method:"POST",headers:{"content-type":"application/json"},cache:"no-store",body:JSON.stringify(payload)});
+  let d={};try{d=await r.json();}catch(e){}
+  if(d&&d.error==="TOKEN_TIDAK_VALID"){airaTokenKadaluarsa();throw new Error("TOKEN_TIDAK_VALID");}
+  if(!r.ok||d.ok===false)throw new Error(d.error||"SERVER_ERROR");
+  return d;
+}
 async function airaSyncStore(force=false){
   if(airaStoreSyncBusy&&!force)return;
   airaStoreSyncBusy=true; airaSetSyncBadge("busy","SYNC...");
@@ -9315,7 +9325,7 @@ function pilihTrackerPLU(plu){
 })();
 </script>
 <script id="airaVoucherStruk">
-/* Voucher dengan "Kode Unik" di teks struk (mis. VCashback) dirender sebagai QR code yang bisa langsung di-scan, seperti pada struk asli. */
+/* Deteksi kode unik voucher standar dan kode voucher dalam tanda kurung pada struk Alfamart. */
 (function(){
   var qrSiap=null;
   function muatQR(){
@@ -9330,36 +9340,57 @@ function pilihTrackerPLU(plu){
     });
     return qrSiap;
   }
-window.airaSisipkanVoucherKeTemp=async function(temp, isi){
-  var re=/Kode Unik\s*:\s*([A-Za-z0-9]{6,})/g, cocok=[], m;
-  while((m=re.exec(isi))){ cocok.push(m[1].trim()); }
-  if(!cocok.length) return;
-  try{ await muatQR(); }catch(e){ return; }
-  cocok.forEach(function(kode){
-    var wrap=document.createElement("div");
-    wrap.style.cssText="margin-top:10px;padding-top:8px;border-top:1px dashed #999;text-align:center;font-family:\"Courier New\",monospace;";
-    var judul=document.createElement("div"); judul.textContent="QR CODE VOUCHER"; judul.style.cssText="font-weight:bold;font-size:10px;margin-bottom:6px;";
-    var qr=document.createElement("div"); qr.style.cssText="display:inline-block;";
-    var kodeTeks=document.createElement("div"); kodeTeks.textContent=kode; kodeTeks.style.cssText="font-size:9px;margin-top:4px;letter-spacing:1px;";
-    wrap.appendChild(judul); wrap.appendChild(qr); wrap.appendChild(kodeTeks);
-    temp.appendChild(wrap);
-    try{ new QRCode(qr,{text:kode,width:130,height:130,correctLevel:QRCode.CorrectLevel.M}); }catch(e){}
-  });
-};
-  window.airaRenderVoucherStruk=async function(isi, boxId){
+  function ambilVoucher(isi){
+    isi=String(isi||"");
+    var hasil=[], sudah={};
+    function tambah(kode,ket){
+      kode=String(kode||"").trim();
+      if(!/^[A-Za-z0-9]{6,}$/.test(kode) || sudah[kode.toUpperCase()]) return;
+      sudah[kode.toUpperCase()]=true;
+      hasil.push({kode:kode,ket:ket||"Voucher"});
+    }
+    var re=/Kode Unik\s*:\s*([A-Za-z0-9]{6,})/gi, m;
+    while((m=re.exec(isi))){
+      tambah(m[1],isi.slice(Math.max(0,m.index-180),m.index).trim());
+    }
+    var baris=isi.split(/\r?\n/);
+    for(var i=0;i<baris.length;i++){
+      if(!/voucher/i.test(baris[i])) continue;
+      var konteks=baris.slice(i,Math.min(baris.length,i+7)).join("\n");
+      var kodeRe=/\(([A-Za-z0-9]{6,})\)/g, km;
+      while((km=kodeRe.exec(konteks))){
+        tambah(km[1],konteks.trim());
+      }
+    }
+    return hasil;
+  }
+  window.airaSisipkanVoucherKeTemp=async function(temp,isi){
+    var cocok=ambilVoucher(isi);
+    if(!cocok.length) return;
+    try{ await muatQR(); }catch(e){ console.warn("QR voucher tidak dapat dimuat:",e); return; }
+    cocok.forEach(function(c){
+      var wrap=document.createElement("div");
+      wrap.style.cssText="margin-top:10px;padding-top:8px;border-top:1px dashed #999;text-align:center;font-family:\"Courier New\",monospace;";
+      var judul=document.createElement("div"); judul.textContent="QR CODE VOUCHER"; judul.style.cssText="font-weight:bold;font-size:10px;margin-bottom:6px;";
+      var qr=document.createElement("div"); qr.style.cssText="display:inline-block;";
+      var kodeTeks=document.createElement("div"); kodeTeks.textContent=c.kode; kodeTeks.style.cssText="font-size:9px;margin-top:4px;letter-spacing:1px;";
+      wrap.appendChild(judul); wrap.appendChild(qr); wrap.appendChild(kodeTeks);
+      temp.appendChild(wrap);
+      try{ new QRCode(qr,{text:c.kode,width:130,height:130,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ console.warn("QR voucher gagal:",e); }
+    });
+  };
+  window.airaRenderVoucherStruk=async function(isi,boxId){
     var box=document.getElementById(boxId);
     if(!box) return;
     box.innerHTML="";
     if(!isi) return;
-    var re=/Kode Unik\s*:\s*([A-Za-z0-9]{6,})/g, cocok=[], m;
-    while((m=re.exec(isi))){
-      var sebelum=isi.slice(0,m.index);
-      var baris=sebelum.split("\n").filter(function(x){return x.trim();}).slice(-4).join("\n").trim();
-      cocok.push({kode:m[1].trim(), ket:baris});
-    }
+    var cocok=ambilVoucher(isi);
     if(!cocok.length) return;
     try{ await muatQR(); }catch(e){
-      box.innerHTML='<div class="voucher-card"><div class="voucher-judul">🎫 Voucher ditemukan, tapi QR gagal dimuat</div><div class="voucher-ket">'+cocok.map(function(c){return c.kode;}).join("\n")+'</div></div>';
+      var gagal=document.createElement("div"); gagal.className="voucher-card";
+      var judulGagal=document.createElement("div"); judulGagal.className="voucher-judul"; judulGagal.textContent="Voucher ditemukan, tetapi QR gagal dimuat. Periksa koneksi internet.";
+      var kodeGagal=document.createElement("div"); kodeGagal.className="voucher-ket"; kodeGagal.textContent=cocok.map(function(c){return c.kode;}).join("\n");
+      gagal.appendChild(judulGagal); gagal.appendChild(kodeGagal); box.appendChild(gagal);
       return;
     }
     cocok.forEach(function(c,i){
