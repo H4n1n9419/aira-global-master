@@ -699,6 +699,11 @@ h3{
    STRUK THERMAL
 ========================= */
 
+.voucher-card{border:2px dashed #16a34a;border-radius:14px;padding:12px;margin-top:10px;background:#f0fdf4;text-align:center;}
+.voucher-judul{font-weight:950;color:#166534;font-size:13px;margin-bottom:6px;}
+.voucher-ket{font-size:12px;color:#374151;white-space:pre-line;margin-bottom:8px;text-align:left;}
+.voucher-qr-wrap{background:#fff;border-radius:10px;padding:10px;display:inline-block;}
+.voucher-kode{font-size:11px;color:#64748b;margin-top:6px;letter-spacing:1px;word-break:break-all;}
 .struk-box{
   display:flex;
   justify-content:center;
@@ -1828,6 +1833,24 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
       Total: <span id="totalBca">Rp 0</span>
 </div>
 </div>
+<!-- VOUCHER DIGUNAKAN -->
+<div class="kartu">
+<h3 class="judul-daftar-bon">🎟️ VOUCHER DIGUNAKAN / DIKLAIM</h3>
+<div class="tabel-edc-wrap">
+<table class="tabel-edc" id="tblVoucherDigunakan">
+<tbody><tr>
+<th>No Bon</th>
+<th>Jenis Voucher</th>
+<th>Kode Voucher</th>
+<th>Nilai Voucher</th>
+<th>Jam</th>
+</tr>
+</tbody></table>
+</div>
+<div class="total-edc">
+      Total: <span id="totalVoucherDigunakan">Rp 0</span>
+</div>
+</div>
 <!-- NO BON -->
 <div class="kartu">
 <h3 class="judul-daftar-bon" id="judulDaftarBon">📋 DAFTAR SEMUA NO BON (0 STRUK)</h3>
@@ -1840,7 +1863,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
       ↓ Klik No Bon untuk lihat struk &amp; data member ↓
     </div>
 <!-- PENCARIAN NO BON -->
-<input autocomplete="off" class="cari-bon" id="cariNoBon" placeholder="🔍 Cari No Bon / PLU / Barcode / Nama Barang..." spellcheck="false" type="search"/>
+<input autocomplete="off" class="cari-bon" id="cariNoBon" placeholder="🔍 Cari No Bon / PLU / Nama Barang / Member / Total..." spellcheck="false" type="search"/>
 <div class="info-hasil-cari" id="infoHasilCari"></div>
 <div class="wadah-bon">
 <table class="tabel-bon" id="tblBon">
@@ -1866,6 +1889,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
 <div class="struk-box">
 <div class="struk" id="hasilStruk"></div>
 </div>
+<div id="voucherBox"></div>
 <!-- MEMBER LANGSUNG DI BAWAH STRUK -->
 <div class="member-card" id="memberCard" style="display:none;">
 <div class="member-nama" id="memberNama"></div>
@@ -1901,6 +1925,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
 <div class="struk-box">
 <div class="struk" id="hasilStrukKhusus"></div>
 </div>
+<div id="voucherBoxKhusus"></div>
 <div class="member-card" id="memberCardKhusus" style="display:none;">
 <div class="member-nama" id="memberNamaKhusus"></div>
 <div class="member-hp" id="memberHpKhusus"></div>
@@ -3525,6 +3550,7 @@ function tampilBon(faktur){
   }
 
   struk.textContent=isi;
+  airaRenderVoucherStruk(isi,"voucherBox");
   const labelDipilih = document.getElementById("labelBonTerpilih");
   if (labelDipilih) labelDipilih.textContent = "🧾 STRUK — BON DIPILIH: " + fakturTerpilih;
 
@@ -3630,6 +3656,8 @@ async function downloadStruk(){
     temp.textContent=isi;
 
     document.body.appendChild(temp);
+
+    await window.airaSisipkanVoucherKeTemp(temp, isi);
 
     await new Promise(resolve =>
       setTimeout(resolve,100)
@@ -4217,6 +4245,7 @@ function prosesData(){
   tampilBonDonasiTopup(rows);
   tampilDaftarPenjualanKasir();
   tampilEDC(rows);
+  tampilVoucherDigunakan(rows);
 
 }
 
@@ -4336,6 +4365,23 @@ function airaCocokNoBon(faktur,kata){
   if(kode) return normal(kode+"-"+faktur).includes(k) || normal(kode+faktur).includes(k);
   return false;
 }
+let airaIdxMemberBon={kunci:"",map:null};
+function airaIndexMemberBon(rows){
+  const b=rows&&rows[0];
+  if(!b||!b.date_tx||b.user_id==null) return new Map();
+  const tgl=String(b.date_tx).trim().slice(0,10), usr=b.user_id;
+  const kunci=tgl+"|"+usr+"|"+rows.length;
+  if(airaIdxMemberBon.kunci===kunci && airaIdxMemberBon.map) return airaIdxMemberBon.map;
+  const map=new Map();
+  try{
+    hasilSQL(`SELECT bill_no, body1 FROM log_receipt_prn WHERE SUBSTR(date_tx,1,10)=? AND user_id=? AND body1 LIKE '%MEMBER :%'`,[tgl,usr]).forEach(r=>{
+      const m=String(r.body1||"").match(/MEMBER\s*:\s*([A-Za-z][A-Za-z ]*?)(?:\s*\*|$)/i);
+      if(m) map.set(airaKunciBon(r.bill_no), m[1].trim().toUpperCase());
+    });
+  }catch(e){ console.warn("Indeks nama member gagal", e); }
+  airaIdxMemberBon={kunci,map};
+  return map;
+}
 function tampilBonTable(rows){
 
   const tbody =
@@ -4408,11 +4454,20 @@ function tampilBonTable(rows){
       ? airaIndexItemBon(rows)
       : null;
 
+  const indeksMember =
+    kata.length >= 2
+      ? airaIndexMemberBon(rows)
+      : null;
+
+  const kataAngka = kata.replace(/[^0-9]/g, "");
+
   const hasil =
     kata
       ? semuaBon.filter(r =>
           airaCocokNoBon(r.faktur, kata) ||
-          (indeksItem && airaBonCocokBarang(r.faktur, kata, indeksItem))
+          (indeksItem && airaBonCocokBarang(r.faktur, kata, indeksItem)) ||
+          (indeksMember && (indeksMember.get(airaKunciBon(r.faktur)) || "").includes(kata)) ||
+          (kataAngka && String(Math.round(Math.abs(angka(r.total_faktur)))).includes(kataAngka))
         )
       : semuaBon;
 
@@ -5300,6 +5355,7 @@ function tampilBonKhusus(faktur){
     isi = "STRUK TIDAK DITEMUKAN\n\nNo Bon : " + fakturKhususTerpilih + "\n\nData struk asli tidak ditemukan di database.";
   }
   struk.textContent = isi;
+  airaRenderVoucherStruk(isi,"voucherBoxKhusus");
   const labelDipilih = document.getElementById("labelBonKhususTerpilih");
   if (labelDipilih) labelDipilih.textContent = "🧾 STRUK — BON DIPILIH: " + fakturKhususTerpilih;
 
@@ -5356,6 +5412,7 @@ async function downloadStrukKhusus(){
     temp.style.fontFamily = '"Courier New",monospace'; temp.style.fontSize = "10px"; temp.style.lineHeight = "1.28";
     temp.style.whiteSpace = "pre"; temp.style.overflowWrap = "normal"; temp.style.wordBreak = "normal"; temp.style.textAlign = "left";
     temp.textContent = isi; document.body.appendChild(temp);
+    await window.airaSisipkanVoucherKeTemp(temp, isi);
     await new Promise(resolve => setTimeout(resolve, 100));
     const canvas = await html2canvas(temp, {backgroundColor:"#ffffff", scale:3, useCORS:true});
     const namaFile = "Struk_" + fakturKhususTerpilih.replace(/[^a-zA-Z0-9_-]/g, "_") + ".jpg";
@@ -5609,6 +5666,59 @@ function ambilBankDariStruk(faktur){
 /* ==================================================
    TAMPIL EDC
 ================================================== */
+
+
+function tampilVoucherDigunakan(rows){
+  const tbl = document.getElementById("tblVoucherDigunakan");
+  if(!tbl) return;
+  tbl.querySelectorAll(".data-edc").forEach(x=>x.remove());
+  tbl.querySelectorAll(".kosong-dinamis").forEach(x=>x.remove());
+
+  const voucherRows = hasilSQL(`
+    SELECT faktur, voucher_no, code, amount
+    FROM tx_tsale_voucher
+  `);
+  const peta = new Map();
+  voucherRows.forEach(v=>{
+    const key = normal(v.faktur);
+    if(key) peta.set(key, v);
+  });
+
+  let total = 0, ada = false;
+  rows.forEach(r=>{
+    const nilaiVoucher = angka(r.voucher);
+    if(nilaiVoucher <= 0) return;
+    const faktur = String(r.faktur||"").trim();
+    const v = peta.get(normal(faktur));
+    const kode = v ? String(v.voucher_no||"").trim() : "-";
+    const jenis = v && v.code ? "Kode " + v.code : "Voucher";
+    const nilai = v ? angka(v.amount) : nilaiVoucher;
+    ada = true;
+    total += nilai;
+    const tr = document.createElement("tr");
+    tr.classList.add("data-edc");
+    [faktur, jenis, kode, rupiah(nilai), formatJamTransaksi(r.time_tx)].forEach(val=>{
+      const td = document.createElement("td");
+      td.textContent = val;
+      tr.appendChild(td);
+    });
+    tbl.querySelector("tbody").appendChild(tr);
+  });
+
+  if(!ada){
+    const tr = document.createElement("tr");
+    tr.classList.add("kosong-dinamis");
+    const td = document.createElement("td");
+    td.colSpan = 5;
+    td.className = "kosong";
+    td.textContent = "Tidak ada voucher yang digunakan";
+    tr.appendChild(td);
+    tbl.querySelector("tbody").appendChild(tr);
+  }
+
+  const elTotal = document.getElementById("totalVoucherDigunakan");
+  if(elTotal) elTotal.textContent = rupiah(total);
+}
 
 function tampilEDC(rows){
 
@@ -9117,6 +9227,69 @@ function pilihTrackerPLU(plu){
     }
   };
   airaSyncLabelTopup();
+})();
+</script>
+<script id="airaVoucherStruk">
+/* Voucher dengan "Kode Unik" di teks struk (mis. VCashback) dirender sebagai QR code yang bisa langsung di-scan, seperti pada struk asli. */
+(function(){
+  var qrSiap=null;
+  function muatQR(){
+    if(qrSiap) return qrSiap;
+    qrSiap=new Promise(function(res,rej){
+      if(window.QRCode){ res(); return; }
+      var s=document.createElement("script");
+      s.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+      s.async=true;
+      s.onload=res; s.onerror=function(){ rej(new Error("Gagal memuat pembuat QR (cek internet)")); };
+      document.head.appendChild(s);
+    });
+    return qrSiap;
+  }
+window.airaSisipkanVoucherKeTemp=async function(temp, isi){
+  var re=/Kode Unik\s*:\s*([A-Za-z0-9]{6,})/g, cocok=[], m;
+  while((m=re.exec(isi))){ cocok.push(m[1].trim()); }
+  if(!cocok.length) return;
+  try{ await muatQR(); }catch(e){ return; }
+  cocok.forEach(function(kode){
+    var wrap=document.createElement("div");
+    wrap.style.cssText="margin-top:10px;padding-top:8px;border-top:1px dashed #999;text-align:center;font-family:\"Courier New\",monospace;";
+    var judul=document.createElement("div"); judul.textContent="QR CODE VOUCHER"; judul.style.cssText="font-weight:bold;font-size:10px;margin-bottom:6px;";
+    var qr=document.createElement("div"); qr.style.cssText="display:inline-block;";
+    var kodeTeks=document.createElement("div"); kodeTeks.textContent=kode; kodeTeks.style.cssText="font-size:9px;margin-top:4px;letter-spacing:1px;";
+    wrap.appendChild(judul); wrap.appendChild(qr); wrap.appendChild(kodeTeks);
+    temp.appendChild(wrap);
+    try{ new QRCode(qr,{text:kode,width:130,height:130,correctLevel:QRCode.CorrectLevel.M}); }catch(e){}
+  });
+};
+  window.airaRenderVoucherStruk=async function(isi, boxId){
+    var box=document.getElementById(boxId);
+    if(!box) return;
+    box.innerHTML="";
+    if(!isi) return;
+    var re=/Kode Unik\s*:\s*([A-Za-z0-9]{6,})/g, cocok=[], m;
+    while((m=re.exec(isi))){
+      var sebelum=isi.slice(0,m.index);
+      var baris=sebelum.split("\n").filter(function(x){return x.trim();}).slice(-4).join("\n").trim();
+      cocok.push({kode:m[1].trim(), ket:baris});
+    }
+    if(!cocok.length) return;
+    try{ await muatQR(); }catch(e){
+      box.innerHTML='<div class="voucher-card"><div class="voucher-judul">🎫 Voucher ditemukan, tapi QR gagal dimuat</div><div class="voucher-ket">'+cocok.map(function(c){return c.kode;}).join("\n")+'</div></div>';
+      return;
+    }
+    cocok.forEach(function(c,i){
+      var card=document.createElement("div"); card.className="voucher-card";
+      var judul=document.createElement("div"); judul.className="voucher-judul";
+      judul.textContent="🎫 QR CODE VOUCHER"+(cocok.length>1?" #"+(i+1):"")+" — tinggal scan";
+      var ket=document.createElement("div"); ket.className="voucher-ket"; ket.textContent=c.ket;
+      var wrap=document.createElement("div"); wrap.className="voucher-qr-wrap";
+      var kodeTeks=document.createElement("div"); kodeTeks.className="voucher-kode"; kodeTeks.textContent=c.kode;
+      card.appendChild(judul); card.appendChild(ket); card.appendChild(wrap); card.appendChild(kodeTeks);
+      box.appendChild(card);
+      try{ new QRCode(wrap,{text:c.kode,width:150,height:150,correctLevel:QRCode.CorrectLevel.M}); }
+      catch(e){ console.warn("QR voucher gagal:",e); wrap.textContent="(QR gagal dibuat)"; }
+    });
+  };
 })();
 </script>
 <script id="airaShareTarget">
