@@ -213,19 +213,25 @@ function buatToken(pv) {
   const sig = crypto.createHmac("sha256", kunciToken()).update(payload).digest("base64url");
   return payload + "." + sig;
 }
-async function tokenValid(sb, token) {
+/* Mengembalikan "" bila token sah, atau kode alasan penolakan (untuk diagnosa). */
+async function tokenAlasan(sb, token) {
   try {
-    const [payload, sig] = String(token || "").split(".");
-    if (!payload || !sig) return false;
+    if (!token) return "token-kosong";
+    const [payload, sig] = String(token).split(".");
+    if (!payload || !sig) return "format-salah";
     const ref = crypto.createHmac("sha256", kunciToken()).update(payload).digest();
     const got = Buffer.from(sig, "base64url");
-    if (got.length !== ref.length || !crypto.timingSafeEqual(got, ref)) return false;
+    if (got.length !== ref.length || !crypto.timingSafeEqual(got, ref)) return "tanda-tangan-beda";
     const { exp, pv } = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (!exp || Date.now() > exp) return false;
-    return pv === (await versiPassword(sb)); /* ganti password = semua token lama batal */
+    if (!exp || Date.now() > exp) return "kedaluwarsa";
+    if (pv !== (await versiPassword(sb))) return "password-berubah"; /* ganti password = semua token lama batal */
+    return "";
   } catch (e) {
-    return false;
+    return "error-" + String((e && e.message) || e).slice(0, 40);
   }
+}
+async function tokenValid(sb, token) {
+  return (await tokenAlasan(sb, token)) === "";
 }
 function ipDari(event) {
   const h = event.headers || {};
@@ -247,8 +253,9 @@ async function core(event) {
   try {
     const sb = db();
 
-    if (TOKEN_ACTIONS.has(action) && !(await tokenValid(sb, body.token))) {
-      return reply(200, { ok: false, error: "TOKEN_TIDAK_VALID" });
+    if (TOKEN_ACTIONS.has(action)) {
+      const alasan = await tokenAlasan(sb, body.token);
+      if (alasan) return reply(200, { ok: false, error: "TOKEN_TIDAK_VALID", alasan });
     }
 
     /* --- password login --- */
