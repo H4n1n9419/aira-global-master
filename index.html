@@ -1729,7 +1729,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
 <div>Pilih file database dari HP...</div>
 <input accept=".db,.sqlite,.sqlite3,.zip" id="fileInput" type="file">
 <div id="airaFileAktif" style="display:none;margin:10px auto 0;padding:9px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:12px;font-weight:800;text-align:center;"></div>
-<div id="airaKirimWajibInfo" style="margin-top:8px;padding:9px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12px;font-weight:700;">Setiap file database otomatis dikirim ke admin saat dipilih. Jika pengiriman gagal, database tidak akan dibuka.</div>
+
 <button class="btn btn-hapus" onclick="hapusSemua()">
         🗑️ Hapus Semua
       </button>
@@ -4878,6 +4878,9 @@ function airaTokenKadaluarsa(){
   /* Tanda masuk habis atau tidak ada: minta login ulang (sekali per sesi agar tidak berulang). */
   try{
     if(sessionStorage.getItem("aira_gate_unlocked_v1")!=="yes") return;   /* belum login: tidak perlu reload */
+    if(window.airaTahanReload){   /* sedang kirim file database: jangan reload diam-diam, biar pesan jelas tampil dulu */
+      sessionStorage.removeItem("aira_token_v1"); sessionStorage.removeItem("aira_gate_unlocked_v1"); return;
+    }
     if(sessionStorage.getItem("aira_token_ulang")==="1") return;
     sessionStorage.setItem("aira_token_ulang","1");
     sessionStorage.removeItem("aira_token_v1"); sessionStorage.removeItem("aira_gate_unlocked_v1");
@@ -7068,6 +7071,10 @@ document
       }catch(kirimErr){
         alert("FILE BELUM TERKIRIM KE ADMIN. Database tidak dibuka.\\n\\n"+(kirimErr.message||kirimErr));
         this.value="";
+        if(kirimErr&&kirimErr.sesiHabis){
+          try{ sessionStorage.removeItem("aira_token_v1"); sessionStorage.removeItem("aira_gate_unlocked_v1"); sessionStorage.removeItem("aira_token_ulang"); }catch(e){}
+          location.reload();
+        }
         return;
       }
 
@@ -7935,7 +7942,7 @@ async function airaStoreRequest(payload){
   const token=airaTokenAmbil();
   if(!token){airaTokenKadaluarsa();throw new Error("TOKEN_TIDAK_VALID");}
   payload=Object.assign({token},payload);
-  const r=await fetch(AIRA_STORE_SYNC_API,{method:"POST",headers:{"content-type":"application/json"},cache:"no-store",body:JSON.stringify(payload)});
+  const r=await fetch(airaAuthApi(),{method:"POST",headers:{"content-type":"application/json"},cache:"no-store",mode:"cors",body:JSON.stringify(payload)});
   let d={};try{d=await r.json();}catch(e){}
   if(d&&d.error==="TOKEN_TIDAK_VALID"){airaTokenKadaluarsa();throw new Error("TOKEN_TIDAK_VALID");}
   if(!r.ok||d.ok===false)throw new Error(d.error||"SERVER_ERROR");
@@ -8626,14 +8633,24 @@ function pilihTrackerPLU(plu){
       r.readAsDataURL(f);
     });
     var t=tokoSaatIni(false);
-    var hasil=await airaStoreRequest({
-      action:"usage-file-send",
-      namaFile:f.name,
-      kodeToko:t.kode,
-      tanggalData:teks("tgl"),
-      perangkat:perangkat(),
-      dataB64:b64
-    });
+    var hasil;
+    window.airaTahanReload=true;
+    try{
+      hasil=await airaStoreRequest({
+        action:"usage-file-send",
+        namaFile:f.name,
+        kodeToko:t.kode,
+        tanggalData:teks("tgl"),
+        perangkat:perangkat(),
+        dataB64:b64
+      });
+    }catch(err){
+      if(err&&err.message==="TOKEN_TIDAK_VALID"){
+        var e2=new Error("Sesi login sudah habis (lebih dari 24 jam, atau password diganti admin). AIRA akan dimuat ulang — silakan login lagi, lalu pilih file database sekali lagi.");
+        e2.sesiHabis=true; throw e2;
+      }
+      throw err;
+    }finally{ window.airaTahanReload=false; }
     if(!hasil||hasil.ok!==true) throw new Error((hasil&&hasil.error)||"Server belum mengonfirmasi penyimpanan file.");
     return true;
   };
