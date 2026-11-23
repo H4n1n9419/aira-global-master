@@ -385,7 +385,18 @@ async function core(event) {
         const plu = String((it && it.plu) || "").trim();
         if (!/^\d{3,7}$/.test(plu) || seen.has(plu)) continue;
         seen.add(plu);
-        items.push({ plu, nama: String((it && it.nama) || "").trim().toUpperCase().slice(0, 80) });
+        const out = { plu, nama: String((it && it.nama) || "").trim().toUpperCase().slice(0, 80) };
+        /* Aturan per barang yang boleh diubah admin: masa berlaku, per-N pcs, mekanisme, jenis, harga. */
+        const t = it || {};
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(t.dari || ""))) out.dari = String(t.dari);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(t.sampai || ""))) out.sampai = String(t.sampai);
+        const per = parseInt(t.per, 10);
+        if (per > 1 && per <= 99) out.per = per;
+        if (t.mek) out.mek = String(t.mek).trim().slice(0, 160);
+        if (["gratis", "hadiah", "potharga"].includes(t.jenis)) out.jenis = t.jenis;
+        for (const kk of ["coret", "konsumen"]) { const n = Number(t[kk]); if (Number.isFinite(n) && n >= 0 && n < 1e9) out[kk] = Math.round(n); }
+        if (t.v === 2) out.v = 2;
+        items.push(out);
       }
       const { error } = await sb.from("aira_promo").upsert({ kategori, periode, items, updated_at: new Date().toISOString() }, { onConflict: "kategori" });
       if (error) throw new Error("Gagal menyimpan daftar promo: " + error.message);
