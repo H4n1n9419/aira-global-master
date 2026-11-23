@@ -2010,7 +2010,8 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
 <select id="promoKategori" onchange="airaPromoIsiForm()" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px;"><option>PWP</option><option>SUEGER</option><option>SEGA</option><option>PSM</option><option>CEBAN</option></select>
 <input id="promoPeriode" placeholder="Periode (contoh: 1-15 Nov 2026)" style="flex:1;min-width:140px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;">
 </div>
-<textarea id="promoDaftar" placeholder="PLU [TAB] Nama Barang (satu barang per baris)" rows="7" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #fcd34d;border-radius:8px;font:14px monospace;resize:vertical;"></textarea>
+<div style="font-size:11px;color:#64748b;margin-bottom:6px;line-height:1.5;">Satu barang per baris: <b>PLU [TAB] Nama</b>. Aturan tambahan di akhir baris, dipisah <b>|</b>: <code>per=2</code> (dihitung 1 tiap 2 pcs), <code>mek=BELI 2 GRATIS 1</code>, <code>jenis=hadiah</code> / <code>potharga</code>. Baris <code>@2026-11-16..2026-11-23</code> mengatur masa berlaku baris di bawahnya; <code>@</code> saja = tanpa batas tanggal.</div>
+<textarea id="promoDaftar" placeholder="PLU [TAB] Nama Barang | per=2" rows="10" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #fcd34d;border-radius:8px;font:14px monospace;resize:vertical;"></textarea>
 <input accept=".xlsx,.xls,.csv,.txt" id="promoFile" onchange="airaPromoBacaFile(event)" style="display:none;" type="file">
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
 <button class="btn" onclick="document.getElementById('promoFile').click()" style="background:#e0f2fe;color:#075985;" type="button">📂 Ambil dari Excel/CSV</button>
@@ -3697,6 +3698,7 @@ async function downloadStruk(){
     document.body.appendChild(temp);
 
     await window.airaSisipkanVoucherKeTemp(temp, isi);
+    await window.airaSisipkanMemberKeTemp(temp, fakturTerpilih);
 
     await new Promise(resolve =>
       setTimeout(resolve,100)
@@ -5468,6 +5470,7 @@ async function downloadStrukKhusus(){
     temp.style.whiteSpace = "pre"; temp.style.overflowWrap = "normal"; temp.style.wordBreak = "normal"; temp.style.textAlign = "left";
     temp.textContent = isi; document.body.appendChild(temp);
     await window.airaSisipkanVoucherKeTemp(temp, isi);
+    await window.airaSisipkanMemberKeTemp(temp, fakturKhususTerpilih);
     await new Promise(resolve => setTimeout(resolve, 100));
     const canvas = await html2canvas(temp, {backgroundColor:"#ffffff", scale:3, useCORS:true});
     const namaFile = "Struk_" + fakturKhususTerpilih.replace(/[^a-zA-Z0-9_-]/g, "_") + ".jpg";
@@ -8299,11 +8302,11 @@ function pilihTrackerPLU(plu){
 (function(){
   var KAT=["PWP","SUEGER","SEGA","PSM","CEBAN"];
   var ATURAN={
-    PWP:"Tebus murah: barang berpotongan dihitung 1 (tidak berlaku kelipatan).",
-    SUEGER:"Harga tebus: barang berpotongan dihitung 1 per struk.",
-    SEGA:"Beli 2 gratis 1: dihitung bila potongan mendekati harga satuan.",
-    PSM:"Potongan langsung. Beli 2 dan sejenisnya dihitung 1 kali promo.",
-    CEBAN:"Potongan langsung."
+    PWP:"Tebus murah: hanya potongan dari promo TEBUS (syarat min. belanja/barang lain) yang dihitung 1; potongan promo langsung biasa tidak dihitung.",
+    SUEGER:"Harga tebus: hanya potongan dari promo TEBUS yang dihitung 1; promo langsung biasa tidak dihitung.",
+    SEGA:"Serba gratis (Beli N gratis 1, termasuk barang HADIAH dan POT HARGA sett ekor 1): dihitung sebanyak barang gratisnya, bila potongan mendekati harga satuan.",
+    PSM:"Potongan langsung (promo tebus tidak dihitung), daftar berbeda tiap minggu (16-23 dan 24-30 Nov). Barang per 2 pcs (Le Minerale, Aqua, Ichitan, Lime Soda 330ml, FF UHT 225ml, Tango 100g) baru dihitung 1 kali tiap 2 pcs.",
+    CEBAN:"Potongan langsung (promo tebus tidak dihitung)."
   };
   var TIPE={PWP:"baris",SUEGER:"baris",SEGA:"gratis",PSM:"aplikasi",CEBAN:"aplikasi"};
   var CACHE_KEY="aira_promo_v1";
@@ -8313,8 +8316,19 @@ function pilihTrackerPLU(plu){
   function muatCache(){try{var o=JSON.parse(localStorage.getItem(CACHE_KEY)||"{}");if(o&&typeof o==="object")server=o;}catch(e){}}
   function simpanCache(){try{localStorage.setItem(CACHE_KEY,JSON.stringify(server));}catch(e){}}
   function efektif(k){
-    if(server[k]&&Array.isArray(server[k].items)) return server[k];
-    return bawaan[k]||{periode:"",items:[]};
+    var b=bawaan[k], s=server[k];
+    var bAda=b&&Array.isArray(b.items), sAda=s&&Array.isArray(s.items);
+    if(bAda&&(!sAda||(b.versi&&String(s.updated_at||"").slice(0,10)<String(b.versi)))) return b;   /* daftar bawaan yang lebih baru dari simpanan server */
+    if(sAda){
+      if(!bAda||s.items.some(function(i){ return i.v===2; })) return s;
+      /* daftar dari server (isi manual admin) tetap memakai aturan bawaan per PLU: per-2 pcs, masa berlaku, mekanisme */
+      var ex=new Map(); b.items.forEach(function(i){ ex.set(String(i.plu),i); });
+      return {periode:s.periode,items:s.items.map(function(i){
+        var x=ex.get(String(i.plu)); if(!x) return i;
+        var o={}; for(var kk in x) o[kk]=x[kk]; for(var k2 in i) if(i[k2]!==""&&i[k2]!=null) o[k2]=i[k2]; return o;
+      })};
+    }
+    return b||{periode:"",items:[]};
   }
   async function muatBawaan(){
     try{
@@ -8338,16 +8352,39 @@ function pilihTrackerPLU(plu){
     var b=Array.isArray(dataBon)&&dataBon.length?dataBon[0]:null;
     if(!b||!b.date_tx||b.user_id==null) return null;
     var tgl=String(b.date_tx).trim().slice(0,10), usr=b.user_id;
-    var tx=hasilSQL("SELECT bill_no,plu,qty,price,disc,promo_disc,special_disc,type FROM tx_trans WHERE SUBSTR(date_tx,1,10)=? AND user_id=?",[tgl,usr]);
+    var tx;
+    try{ tx=hasilSQL("SELECT bill_no,plu,qty,price,disc,promo_disc,special_disc,type,logpromo FROM tx_trans WHERE SUBSTR(date_tx,1,10)=? AND user_id=?",[tgl,usr]); }
+    catch(e){ tx=hasilSQL("SELECT bill_no,plu,qty,price,disc,promo_disc,special_disc,type FROM tx_trans WHERE SUBSTR(date_tx,1,10)=? AND user_id=?",[tgl,usr]); }
+    /* Jenis promo tiap potongan: "langsung" bila syaratnya barang itu sendiri; "tebus" bila syaratnya min. belanja / barang lain. */
+    var syarat=new Map(), dikenal=new Set();
+    try{
+      hasilSQL("SELECT faktur_prm,plu FROM log_promo_syarat_plu WHERE SUBSTR(date_tx,1,10)=?",[tgl]).forEach(function(r){ var k=String(r.faktur_prm||"").trim(); if(!syarat.has(k)) syarat.set(k,new Set()); syarat.get(k).add(String(Number(r.plu))); dikenal.add(k); });
+      hasilSQL("SELECT faktur_prm FROM log_promo_result_head WHERE SUBSTR(date_tx,1,10)=?",[tgl]).forEach(function(r){ dikenal.add(String(r.faktur_prm||"").trim()); });
+    }catch(e){}
+    function jenisPromo(r,pl){
+      var out={}, ada=false, a=String(Number(r.plu)), b=a.slice(0,-1);
+      String(r.logpromo||"").split(/\s+/).forEach(function(tok){
+        if(tok.indexOf("|")<0) return; var prm=tok.split("|")[0].trim(); if(!prm||!dikenal.has(prm)) return;
+        ada=true; var S=syarat.get(prm);
+        out[(!S||!S.size)?"tebus":((S.has(pl)||S.has(a)||S.has(b))?"langsung":"tebus")]=1;
+      });
+      return ada?out:null;
+    }
     var log=[];
     try{ log=hasilSQL("SELECT faktur,plu,qty,total FROM log_promo_result_plu WHERE SUBSTR(date_tx,1,10)=?",[tgl]); }catch(e){}
     var apl=new Map();
     log.forEach(function(r){ var k=airaKunciBon(r.faktur)+"|"+String(Number(r.plu)); apl.set(k,(apl.get(k)||0)+angka(r.qty)); });
     var lewati={"X":1,"L X":1,"V":1,"L V":1,"R":1,"L R":1};
+    var JENIS={PWP:"tebus",SUEGER:"tebus",PSM:"langsung",CEBAN:"langsung"};   /* SEGA tidak dibatasi jenis */
     return {tanggal:tgl, kategori:KAT.map(function(kat){
-      var e=efektif(kat), set=new Map();
-      (e.items||[]).forEach(function(i){ set.set(String(i.plu),i.nama||""); });
-      var h={kat:kat,periode:e.periode||"",jumlahList:set.size,kali:0,potongan:0,bon:new Set(),item:new Map(),tanpaPotongan:0,bukanGratis:0};
+      var e=efektif(kat), set=new Map(), perMap=new Map(), mekMap=new Map(), acc={}, done={}, pakaiLog={};
+      (e.items||[]).forEach(function(i){
+        if(i.dari&&tgl<i.dari) return; if(i.sampai&&tgl>i.sampai) return;   /* hanya yang berlaku pada tanggal data */
+        var pl0=String(i.plu); set.set(pl0,i.nama||"");
+        if(Number(i.per)>1) perMap.set(pl0,Number(i.per));
+        if(i.mek) mekMap.set(pl0,i.mek);
+      });
+      var h={kat:kat,periode:e.periode||"",jumlahList:set.size,adaDaftar:(e.items||[]).length,kali:0,potongan:0,bon:new Set(),item:new Map(),tanpaPotongan:0,bukanGratis:0,kurangKelipatan:0,bukanJenis:0,takJenis:0};
       if(!set.size) return h;
       tx.forEach(function(r){
         var t=String(r.type==null?"":r.type).trim().toUpperCase();
@@ -8359,15 +8396,28 @@ function pilihTrackerPLU(plu){
         var price=angka(r.price);
         var D=Math.round(angka(r.special_disc)+angka(r.promo_disc)+angka(r.disc)*price*qty);
         var it=h.item.get(pl);
-        if(!it){ it={plu:pl,nama:set.get(pl)||namaDariMaster(pl)||"",qty:0,kali:0,pot:0,bon:new Set()}; h.item.set(pl,it); }
+        if(!it){ it={plu:pl,nama:set.get(pl)||namaDariMaster(pl)||"",qty:0,kali:0,pot:0,bon:new Set(),mek:mekMap.get(pl)||"",per:perMap.get(pl)||1}; h.item.set(pl,it); }
         it.qty+=qty;
         if(D<=0){ h.tanpaPotongan++; return; }
+        if(JENIS[kat]){
+          var jn=jenisPromo(r,pl);
+          if(!jn) h.takJenis++;                              /* log promo tidak ada: tidak bisa dibedakan, tetap dihitung */
+          else if(!jn[JENIS[kat]]){ h.bukanJenis++; it.pot+=0; return; }   /* promo jenis lain (mis. langsung, bukan tebus) */
+        }
         var kali=0, tipe=TIPE[kat];
         if(tipe==="gratis"){
           if(price>0&&D>=price*0.9) kali=Math.max(1,Math.round(D/price)); else { h.bukanGratis++; return; }
         } else if(tipe==="aplikasi"){
-          var a=apl.get(airaKunciBon(r.bill_no)+"|"+String(Number(pl)));
-          kali=(a&&a>0)?Math.round(a):1;
+          var ka=airaKunciBon(r.bill_no)+"|"+String(Number(pl)), a=apl.get(ka), per=perMap.get(pl)||1;
+          if(a&&a>0){
+            if(pakaiLog[ka]){ it.pot+=D; h.potongan+=D; return; }   /* log promo sudah dihitung penuh untuk bon + PLU ini */
+            pakaiLog[ka]=1;
+            kali=per>1?Math.floor(a/per):Math.round(a);
+          } else if(per>1){
+            var q=(acc[ka]=(acc[ka]||0)+qty), tot=Math.floor(q/per);   /* per 2 pcs: baru dihitung tiap kelipatan */
+            kali=tot-(done[ka]||0); done[ka]=tot;
+          } else kali=1;
+          if(kali<1){ h.kurangKelipatan++; it.pot+=D; h.potongan+=D; return; }
         } else kali=1;
         it.kali+=kali; it.pot+=D; it.bon.add(Number(r.bill_no));
         h.kali+=kali; h.potongan+=D; h.bon.add(Number(r.bill_no));
@@ -8390,11 +8440,11 @@ function pilihTrackerPLU(plu){
     var html="";
     hs.kategori.forEach(function(h){
       var judul='<b>'+esc(h.kat)+'</b>'+(h.periode?' <span style="color:#64748b;font-size:12px;">('+esc(h.periode)+')</span>':'');
-      var ringkas=h.jumlahList?(' — <b>'+h.kali+'</b> kali · '+rupiah(h.potongan)+' · '+h.bon.size+' bon'):' — daftar belum diisi';
+      var ringkas=h.jumlahList?(' — <b>'+h.kali+'</b> kali · '+rupiah(h.potongan)+' · '+h.bon.size+' bon'):(h.adaDaftar?' — tidak ada promo aktif pada tanggal data':' — daftar belum diisi');
       html+='<details style="border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#fff;"><summary style="cursor:pointer;">'+judul+ringkas+'</summary>';
       html+='<div style="font-size:12px;color:#64748b;margin:6px 0;">'+esc(ATURAN[h.kat])+'</div>';
       if(!h.jumlahList){
-        html+='<div class="kosong">Admin belum mengisi daftar PLU untuk kategori ini.</div>';
+        html+='<div class="kosong">'+(h.adaDaftar?'Tidak ada barang kategori ini yang berlaku pada tanggal data ('+esc(hs.tanggal)+').':'Admin belum mengisi daftar PLU untuk kategori ini.')+'</div>';
       } else {
         var items=Array.from(h.item.values()).filter(function(i){return i.kali>0;}).sort(function(a,b){return b.kali-a.kali||b.pot-a.pot;});
         if(!items.length){
@@ -8402,7 +8452,7 @@ function pilihTrackerPLU(plu){
         } else {
           html+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr style="text-align:left;"><th style="padding:5px;">Barang</th><th style="padding:5px;">Qty</th><th style="padding:5px;">Kali</th><th style="padding:5px;text-align:right;">Potongan</th></tr></thead><tbody>';
           items.forEach(function(i){
-            html+='<tr><td style="padding:5px;border-top:1px solid #e5e7eb;">'+esc(i.nama||"(tanpa nama)")+'<div style="font-size:11px;color:#64748b;">PLU '+esc(i.plu)+' · Bon '+esc(bonTeks(i.bon))+'</div></td>'
+            html+='<tr><td style="padding:5px;border-top:1px solid #e5e7eb;">'+esc(i.nama||"(tanpa nama)")+'<div style="font-size:11px;color:#64748b;">PLU '+esc(i.plu)+' · Bon '+esc(bonTeks(i.bon))+(i.per>1?' · per '+i.per+' pcs':'')+'</div>'+(i.mek?'<div style="font-size:11px;color:#0f766e;">'+esc(i.mek)+'</div>':'')+'</td>'
               +'<td style="padding:5px;border-top:1px solid #e5e7eb;">'+i.qty+'</td><td style="padding:5px;border-top:1px solid #e5e7eb;">'+i.kali+'</td><td style="padding:5px;border-top:1px solid #e5e7eb;text-align:right;">'+rupiah(i.pot)+'</td></tr>';
           });
           html+='</tbody></table></div>';
@@ -8410,6 +8460,9 @@ function pilihTrackerPLU(plu){
         var cat=[];
         if(h.tanpaPotongan) cat.push(h.tanpaPotongan+' baris barang daftar terjual tanpa potongan (tidak dihitung)');
         if(h.bukanGratis) cat.push(h.bukanGratis+' baris berpotongan tetapi bukan gratis 1 (tidak dihitung)');
+        if(h.bukanJenis) cat.push(h.bukanJenis+' baris berpotongan dari promo '+(h.kat==="PWP"||h.kat==="SUEGER"?'langsung biasa (bukan tebus)':'tebus (bukan potongan langsung)')+', tidak dihitung');
+        if(h.takJenis) cat.push(h.takJenis+' baris tidak dapat dibedakan jenis promonya (catatan promo tidak ada), tetap dihitung');
+        if(h.kurangKelipatan) cat.push(h.kurangKelipatan+' baris berpotongan belum genap kelipatan per-2 pcs (tidak dihitung)');
         if(cat.length) html+='<div style="font-size:12px;color:#92400e;margin-top:6px;">'+esc(cat.join(". "))+'.</div>';
       }
       html+='</details>';
@@ -8419,14 +8472,46 @@ function pilihTrackerPLU(plu){
   window.airaRenderRekapPromo=render;
 
   /* ---------- admin: perbarui daftar ---------- */
+  /* Format satu baris:  PLU [TAB] NAMA  [ | per=2 ] [ | mek=BELI 2 GRATIS 1 ] [ | jenis=hadiah ] [ | coret=27600 ] [ | konsumen=18400 ]
+     Baris "@2026-11-16..2026-11-23" menetapkan masa berlaku untuk baris-baris sesudahnya; "@" saja = tanpa batas tanggal. */
+  var TGL=/^\d{4}-\d{2}-\d{2}$/;
   function parseTeks(t){
-    var out=[],seen=new Set();
+    var out=[],seen=new Set(),dari="",sampai="";
     String(t||"").split(/\r?\n/).forEach(function(l){
-      var m=l.match(/^\s*(\d{3,7})(?:[\s;,]+(.*))?$/);
+      var hd=l.match(/^\s*@\s*(\d{4}-\d{2}-\d{2})?\s*(?:\.\.|-|sd)?\s*(\d{4}-\d{2}-\d{2})?\s*$/i);
+      if(hd){ dari=hd[1]||""; sampai=hd[2]||""; return; }
+      var parts=l.split(/\s\|\s/), m=parts[0].match(/^\s*(\d{3,7})(?:[\s;,]+(.*))?$/);
       if(!m||seen.has(m[1])) return;
-      seen.add(m[1]); out.push({plu:m[1],nama:String(m[2]||"").trim().toUpperCase()});
+      seen.add(m[1]);
+      var it={plu:m[1],nama:String(m[2]||"").trim().toUpperCase(),v:2};
+      if(dari) it.dari=dari; if(sampai) it.sampai=sampai;
+      parts.slice(1).forEach(function(o){
+        var q=o.match(/^\s*([a-z]+)\s*=\s*(.*?)\s*$/i); if(!q) return;
+        var k=q[1].toLowerCase(), v=q[2];
+        if(k==="per"){ var n=parseInt(v,10); if(n>1) it.per=Math.min(n,99); }
+        else if(k==="mek"&&v) it.mek=v.slice(0,160);
+        else if(k==="jenis"&&/^(gratis|hadiah|potharga)$/.test(v)) it.jenis=v;
+        else if((k==="coret"||k==="konsumen")&&/\d/.test(v)) it[k]=parseInt(v.replace(/\D/g,""),10);
+        else if((k==="dari"||k==="sampai")&&TGL.test(v)) it[k]=v;
+      });
+      out.push(it);
     });
     return out;
+  }
+  function teksDariItems(items){
+    var baris=[],kunci="";
+    (items||[]).forEach(function(i){
+      var kk=(i.dari||"")+".."+(i.sampai||"");
+      if(kk!==kunci){ baris.push(kk===".."?"@":"@"+kk); kunci=kk; }
+      var o=[];
+      if(Number(i.per)>1) o.push("per="+i.per);
+      if(i.jenis&&i.jenis!=="gratis") o.push("jenis="+i.jenis);
+      if(i.mek) o.push("mek="+i.mek);
+      if(i.coret!=null&&i.coret!=="") o.push("coret="+i.coret);
+      if(i.konsumen!=null&&i.konsumen!=="") o.push("konsumen="+i.konsumen);
+      baris.push(i.plu+"\t"+(i.nama||"")+(o.length?" | "+o.join(" | "):""));
+    });
+    return baris.join("\n");
   }
   function isiForm(jagaJikaBuka){
     var k=$("promoKategori"); if(!k) return;
@@ -8434,7 +8519,7 @@ function pilihTrackerPLU(plu){
     if(jagaJikaBuka&&panel&&panel.style.display!=="none") return;   /* jangan menimpa ketikan admin */
     var e=efektif(k.value);
     $("promoPeriode").value=e.periode||"";
-    $("promoDaftar").value=(e.items||[]).map(function(i){return i.plu+"\t"+(i.nama||"");}).join("\n");
+    $("promoDaftar").value=teksDariItems(e.items||[]);
     $("promoInfo").textContent="Saat ini: "+(e.items||[]).length+" PLU"+(e.periode?" · periode "+e.periode:"")+".";
   }
   window.airaPromoIsiForm=function(){ isiForm(false); };
@@ -8482,7 +8567,7 @@ function pilihTrackerPLU(plu){
     if(!items.length&&!confirm("Daftar kosong. Kosongkan seluruh daftar "+kat+"?")) return;
     try{
       var r=await airaStoreRequest({action:"promo-save",pin:airaAdminSessionPin,kategori:kat,periode:periode,items:items});
-      server[kat]={periode:r.periode||periode,items:items};
+      server[kat]={periode:r.periode||periode,items:items,updated_at:new Date().toISOString()};
       simpanCache(); render(); isiForm(false);
       alert("Daftar "+kat+" tersimpan ("+(r.total!=null?r.total:items.length)+" PLU) dan tersinkron ke semua HP.");
     }catch(e){
@@ -9285,23 +9370,62 @@ function pilihTrackerPLU(plu){
     status[id]={chk:false,jam:"",oleh:"",foto:[]};
     simpanLokal(); segarDaftar(); jadwalDorongSegera(); segarRingkas();
   };
-  window.clLihatFoto=async function(id){
+  window.clLihatFoto=function(id){
     var s=status[id]; if(!s||!s.foto||!s.foto.length) return;
-    var ov=document.createElement("div"); ov.className="cl-overlay";
-    ov.addEventListener("click",function(e){ if(e.target===ov) ov.remove(); });
-    var box=document.createElement("div"); box.className="cl-overlay-box";
-    var judul=document.createElement("div"); judul.style.cssText="font-weight:900;margin-bottom:8px;";
-    judul.textContent="\ud83d\udcf7 Bukti: "+(s.oleh||"-")+" \u00b7 "+(s.jam||"");
-    var list=document.createElement("div");
-    var tutup=document.createElement("button"); tutup.type="button"; tutup.className="so-btn";
-    tutup.style.cssText="width:100%;background:#f1f5f9;color:#334155;margin-top:4px;";
-    tutup.textContent="Tutup"; tutup.addEventListener("click",function(){ ov.remove(); });
-    box.appendChild(judul); box.appendChild(list); box.appendChild(tutup);
-    ov.appendChild(box); document.body.appendChild(ov);
-    for(var i=0;i<s.foto.length;i++){
-      var img=document.createElement("img"); img.alt="Foto "+(i+1); list.appendChild(img);
-      try{ var r=await airaStoreRequest({action:"checklist-photo-url",path:s.foto[i]}); img.src=r.url; }catch(e){ img.alt="Foto gagal dimuat"; }
+    var lama=document.getElementById("clViewer"); if(lama) lama.remove();
+    var n=s.foto.length, idx=0, urls=new Array(n), waktu=new Array(n);
+    var ov=document.createElement("div"); ov.id="clViewer";
+    ov.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:100001;background:#000;display:flex;flex-direction:column;color:#fff;font-family:inherit;";
+    var bar=document.createElement("div"); bar.style.cssText="flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(15,23,42,.95);";
+    var judul=document.createElement("div"); judul.style.cssText="flex:1;min-width:0;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+    function tombol(teks,warna){ var b=document.createElement("button"); b.type="button"; b.textContent=teks; b.style.cssText="flex:none;border:0;border-radius:10px;padding:9px 12px;font-weight:900;font-size:13px;color:#fff;background:"+warna+";"; return b; }
+    var unduh=tombol("⬇ Download","#16a34a"), tutup=tombol("✕ Tutup","#475569");
+    bar.appendChild(judul); bar.appendChild(unduh); bar.appendChild(tutup);
+    var panggung=document.createElement("div"); panggung.style.cssText="flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;";
+    var img=document.createElement("img"); img.alt="Foto bukti"; img.style.cssText="max-width:100%;max-height:100%;object-fit:contain;display:none;";
+    var info=document.createElement("div"); info.style.cssText="position:absolute;left:0;right:0;text-align:center;font-size:14px;padding:0 20px;";
+    panggung.appendChild(img); panggung.appendChild(info);
+    function panah(teks,sisi){ var b=document.createElement("button"); b.type="button"; b.textContent=teks; b.style.cssText="position:absolute;top:50%;"+sisi+":8px;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:50%;background:rgba(15,23,42,.7);color:#fff;font-size:24px;font-weight:900;"; return b; }
+    if(n>1){ var kiri=panah("‹","left"), kanan=panah("›","right"); kiri.onclick=function(){ tampil(idx-1); }; kanan.onclick=function(){ tampil(idx+1); }; panggung.appendChild(kiri); panggung.appendChild(kanan); }
+    ov.appendChild(bar); ov.appendChild(panggung); document.body.appendChild(ov);
+    function tutupViewer(){ document.removeEventListener("keydown",tombolKeyboard); ov.remove(); }
+    function tombolKeyboard(e){ if(e.key==="Escape") tutupViewer(); else if(n>1&&e.key==="ArrowLeft") tampil(idx-1); else if(n>1&&e.key==="ArrowRight") tampil(idx+1); }
+    document.addEventListener("keydown",tombolKeyboard);
+    tutup.onclick=tutupViewer;
+    var x0=null; panggung.addEventListener("touchstart",function(e){ x0=e.touches[0].clientX; },{passive:true});
+    panggung.addEventListener("touchend",function(e){ if(x0===null||n<2) return; var dx=e.changedTouches[0].clientX-x0; x0=null; if(Math.abs(dx)>60) tampil(idx+(dx<0?1:-1)); },{passive:true});
+    /* Tautan foto hanya berlaku sebentar, jadi diminta lagi bila sudah lama. */
+    async function ambilUrl(i){
+      if(urls[i]&&Date.now()-waktu[i]<150000) return urls[i];
+      var r=await airaStoreRequest({action:"checklist-photo-url",path:s.foto[i]});
+      urls[i]=r.url; waktu[i]=Date.now(); return urls[i];
     }
+    async function tampil(i){
+      idx=(i+n)%n; var saya=idx;
+      judul.textContent="📷 "+(s.oleh||"-")+" · "+(s.jam||"")+"  ("+(idx+1)+"/"+n+")";
+      img.style.display="none"; info.textContent="Memuat foto..."; info.style.display="block";
+      try{
+        var u=await ambilUrl(saya); if(saya!==idx) return;
+        img.onload=function(){ info.style.display="none"; img.style.display="block"; };
+        img.onerror=function(){ info.textContent="Foto gagal dimuat."; };
+        img.src=u;
+      }catch(e){ if(saya===idx) info.textContent="Foto gagal dimuat."+(e&&e.message==="TOKEN_TIDAK_VALID"?" Sesi login habis, login ulang dulu.":""); }
+    }
+    unduh.onclick=async function(){
+      var nama="Checklist_"+String(tanggal||"").replace(/[^0-9-]/g,"")+"_"+(toko.kode||"toko")+"_foto"+(idx+1)+".jpg";
+      unduh.disabled=true; var teksLama=unduh.textContent; unduh.textContent="⏳ ...";
+      try{
+        var u=await ambilUrl(idx), resp=await fetch(u); if(!resp.ok) throw new Error("gagal");
+        var blob=await resp.blob(), link=document.createElement("a");
+        link.href=URL.createObjectURL(blob); link.download=nama; document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(function(){ URL.revokeObjectURL(link.href); },1500);
+      }catch(e){
+        try{ var u2=await ambilUrl(idx), l2=document.createElement("a"); l2.href=u2; l2.target="_blank"; l2.rel="noopener"; l2.download=nama; document.body.appendChild(l2); l2.click(); l2.remove(); }
+        catch(e2){ alert("Foto gagal diunduh. Coba lagi."); }
+      }
+      unduh.disabled=false; unduh.textContent=teksLama;
+    };
+    tampil(0);
   };
   function segarRingkas(){
     var sel=template.filter(function(it){return status[it.id]&&status[it.id].chk;}).length;
@@ -10806,6 +10930,26 @@ window.airaQRGambar=function(teks,ukuran){
     if(ks) hasil.push(ks);   /* QR struk selalu paling bawah, seperti di struk asli */
     return hasil;
   }
+  window.airaSisipkanMemberKeTemp=async function(temp,faktur){
+    try{
+      var m=(typeof cariDataMember==="function")?cariDataMember(faktur):null;
+      if(!m||!m.noMember) return;
+      var wrap=document.createElement("div");
+      wrap.style.cssText="margin-top:12px;padding-top:8px;border-top:1px dashed #111;text-align:center;white-space:normal;font-family:'Courier New',monospace;color:#111;";
+      var nama=document.createElement("div"); nama.textContent=m.nama||"MEMBER"; nama.style.cssText="font-weight:bold;font-size:12px;";
+      wrap.appendChild(nama);
+      if(m.hp){ var hp=document.createElement("div"); hp.textContent=m.hp; hp.style.cssText="font-size:11px;margin-top:2px;"; wrap.appendChild(hp); }
+      if(typeof JsBarcode!=="undefined"){
+        var cv=document.createElement("canvas");
+        JsBarcode(cv,m.noMember,{format:"CODE128",width:1.6,height:55,displayValue:false,margin:2});
+        var img=new Image(); img.src=cv.toDataURL("image/png"); img.style.cssText="display:block;margin:6px auto 0;background:#fff;";
+        wrap.appendChild(img);
+        if(img.decode) await img.decode().catch(function(){});
+      }
+      var no=document.createElement("div"); no.textContent=m.noMember; no.style.cssText="font-size:11px;letter-spacing:1px;margin-top:2px;"; wrap.appendChild(no);
+      temp.appendChild(wrap);
+    }catch(e){ console.warn("Member pada struk unduhan gagal:",e); }
+  };
   window.airaSisipkanVoucherKeTemp=async function(temp,isi){
     var cocok=ambilVoucher(isi);
     if(!cocok.length) return;
