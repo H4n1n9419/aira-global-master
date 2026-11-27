@@ -7701,6 +7701,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
 
 
 let trackerExpData = [];
+let trackerExpOwner = "";   /* kode toko pemilik data yang sedang ada di memori */
 let trackerExpEditId = null;
 // Cache pencarian Tracker EXP supaya mengetik PLU/nama tidak memindai dan
 // mengubah 13 ribu+ data Master PLU dari awal pada setiap tombol.
@@ -7783,6 +7784,7 @@ function trackerExpLegacyStoreKey(store){
   return AIRA_TRACKER_EXP_KEY+"__"+encodeURIComponent(String(x.kode).trim().toUpperCase())+"__"+encodeURIComponent(String(x.nama).trim().toUpperCase());
 }
 function trackerExpLoadLocalForStore(store){
+  const xs=store||airaGetStoreIdentity();
   try{
     const key=trackerExpStoreKey(store);
     let raw=localStorage.getItem(key);
@@ -7795,9 +7797,13 @@ function trackerExpLoadLocalForStore(store){
     const arr=JSON.parse(raw||"[]");
     trackerExpData=Array.isArray(arr)?arr:[];
   }catch(e){trackerExpData=[];}
+  trackerExpOwner=(xs&&xs.kode)?String(xs.kode).trim().toUpperCase():"";
 }
 function trackerExpPendingKey(store){return trackerExpStoreKey(store)+"__PENDING_SYNC__";}
 function trackerExpSaveLocalForStore(store,markPending=true){
+  const xs=store||airaGetStoreIdentity();
+  /* Jangan pernah menulis data milik toko lain ke toko ini. */
+  if(trackerExpOwner&&xs&&xs.kode&&trackerExpOwner!==String(xs.kode).trim().toUpperCase()) return;
   try{
     localStorage.setItem(trackerExpStoreKey(store),JSON.stringify(trackerExpData));
     if(markPending)localStorage.setItem(trackerExpPendingKey(store),"1");
@@ -7981,7 +7987,8 @@ async function airaSyncStore(force=false){
     // TRACKER EXP = khusus Kode Toko saja. Nama toko hanya untuk tampilan.
     if(airaStoreReady()){
       const d=await airaStoreRequest({action:"store-get",kodeToko:store.kode});
-      if(d.ok){
+      /* Bila toko diganti saat sinkron berjalan, hasilnya milik toko lama: abaikan. */
+      if(d.ok && airaGetStoreIdentity().kode===store.kode && (!trackerExpOwner||trackerExpOwner===store.kode)){
         const pendingKey=trackerExpPendingKey(store);
         const hasPending=localStorage.getItem(pendingKey)==="1";
         const remoteTracker=Array.isArray(d.tracker)?d.tracker:[];
@@ -8035,6 +8042,7 @@ function trackerExpLoad(){
 }
 async function trackerExpSave(){
   const store=airaGetStoreIdentity();
+  if(trackerExpOwner&&store.kode&&trackerExpOwner!==store.kode) return;   /* data di memori bukan milik toko ini */
   trackerExpBersihkan();
   trackerExpSaveLocalForStore(store,true);
   if(airaStoreReady()){
@@ -8946,26 +8954,31 @@ function pilihTrackerPLU(plu){
 
   /* ---------- sinkron server ---------- */
   async function dorong(j){
-    if(!toko.kode) return;
+    if(!toko.kode||!D) return;
+    var kode0=toko.kode, D0=D;   /* kunci toko & data saat dipanggil, agar tidak tertukar bila toko diganti */
+    function simpanD0(){ try{ localStorage.setItem("aira_so_v2:"+kode0,JSON.stringify(D0)); }catch(e){} }
     try{
-      if(D.pend[j]===2){
-        await airaStoreRequest({action:"so-reset",kodeToko:toko.kode,jenis:j});
-        D.pend[j]=0;
-      }else if(D.pend[j]===1){
-        var d=D[j];
-        var r=await airaStoreRequest({action:"so-save",kodeToko:toko.kode,jenis:j,judul:d.judul,tanggal:d.tanggal,items:d.items,format:JSON.stringify({f:d.f||null,lab:d.lab||{}})});
-        D.pend[j]=0; d.t=Date.parse(r.updatedAt)||d.t;
+      if(D0.pend[j]===2){
+        await airaStoreRequest({action:"so-reset",kodeToko:kode0,jenis:j});
+        D0.pend[j]=0;
+      }else if(D0.pend[j]===1){
+        var d=D0[j];
+        var r=await airaStoreRequest({action:"so-save",kodeToko:kode0,jenis:j,judul:d.judul,tanggal:d.tanggal,items:d.items,format:JSON.stringify({f:d.f||null,lab:d.lab||{}})});
+        D0.pend[j]=0; d.t=Date.parse(r.updatedAt)||d.t;
       }
-      simpanLokal();
+      simpanD0();
     }catch(e){ /* offline: tetap menunggu, dicoba lagi nanti */ }
   }
   function jadwalDorong(j){ clearTimeout(timers[j]); timers[j]=setTimeout(function(){ dorong(j); },700); }
   function ubah(){ var d=cur(); d.t=Date.now(); D.pend[aktif]=1; simpanLokal(); jadwalDorong(aktif); }
   async function ambilServer(){
     if(!toko.kode||!D) return;
+    var kodeAwal=toko.kode, DAwal=D;
     for(var i=0;i<JENIS.length;i++){ if(D.pend[JENIS[i]]) await dorong(JENIS[i]); }
+    if(kodeAwal!==toko.kode||DAwal!==D) return;
     try{
-      var r=await airaStoreRequest({action:"so-get",kodeToko:toko.kode}), berubah=false;
+      var r=await airaStoreRequest({action:"so-get",kodeToko:kodeAwal}), berubah=false;
+      if(kodeAwal!==toko.kode||DAwal!==D) return;   /* toko berganti saat menunggu server: hasil ini bukan miliknya */
       JENIS.forEach(function(j){
         if(D.pend[j]) return;
         var sv=r.so&&r.so[j], lok=D[j];
@@ -9083,6 +9096,7 @@ function pilihTrackerPLU(plu){
       trackerExpLoadLocalForStore(baru); renderTrackerStoreIdentityUI(); renderTrackerExp();
       airaSyncStore(false).catch(function(){});
     }catch(e){}
+    try{ if(D&&toko.kode){ JENIS.forEach(function(j){ if(D.pend[j]) dorong(j); }); } }catch(e){}   /* kirim dulu perubahan tertunda ke toko LAMA */
     toko=baru; muat(); edit=cur().items.length===0; renderToko(); render(); ambilServer();
   };
   window.soKetik=function(){
@@ -9238,14 +9252,20 @@ function pilihTrackerPLU(plu){
   function simpanLokal(){ try{ localStorage.setItem(kunciLokal(),JSON.stringify(status)); }catch(e){} }
   function muatLokal(){ status={}; try{ var a=JSON.parse(localStorage.getItem(kunciLokal())||"{}"); if(a&&typeof a==="object") status=a; }catch(e){} }
 
+  /* Kirim data milik (toko, tanggal) tertentu; kode & tanggal dikunci saat dipanggil agar tidak tertukar bila toko diganti. */
+  function dorongSnap(kode,tgl,st){
+    if(!kode) return Promise.resolve(false);
+    var arr=template.map(function(it){ var s=st[it.id]||{}; return {id:it.id,chk:!!s.chk,jam:s.jam||"",oleh:s.oleh||"",foto:Array.isArray(s.foto)?s.foto:[]}; });
+    return airaStoreRequest({action:"checklist-save",kodeToko:kode,tanggal:tgl,status:arr}).then(function(){ return true; },function(){ return false; });
+  }
   async function dorong(){
     if(!toko.kode) return;
-    try{
-      var arr=template.map(function(it){ var s=status[it.id]||{}; return {id:it.id,chk:!!s.chk,jam:s.jam||"",oleh:s.oleh||"",foto:Array.isArray(s.foto)?s.foto:[]}; });
-      await airaStoreRequest({action:"checklist-save",kodeToko:toko.kode,tanggal:tanggal,status:arr});
-      pend=0;
-    }catch(e){ /* offline: dicoba lagi lewat jadwal sinkron */ }
+    var kode=toko.kode, tgl=tanggal;
+    var ok=await dorongSnap(kode,tgl,status);   /* offline: dicoba lagi lewat jadwal sinkron */
+    if(ok&&kode===toko.kode&&tgl===tanggal) pend=0;
   }
+  /* Sebelum pindah toko/tanggal: kirim dulu perubahan yang tertunda ke toko/tanggal LAMA. */
+  function lepasKonteks(){ clearTimeout(timer); if(pend&&toko.kode) dorongSnap(toko.kode,tanggal,status); pend=0; }
   function jadwalDorong(){ clearTimeout(timer); pend=1; timer=setTimeout(dorong,700); }
 
   async function ambilTemplate(){
@@ -9253,8 +9273,10 @@ function pilihTrackerPLU(plu){
   }
   async function ambilStatus(){
     if(!toko.kode) return;
+    var kode0=toko.kode, tgl0=tanggal;
     try{
-      var r=await airaStoreRequest({action:"checklist-get",kodeToko:toko.kode,tanggal:tanggal});
+      var r=await airaStoreRequest({action:"checklist-get",kodeToko:kode0,tanggal:tgl0});
+      if(kode0!==toko.kode||tgl0!==tanggal) return;   /* toko/tanggal sudah berganti: hasil ini bukan miliknya */
       var baru={}; (r.status||[]).forEach(function(s){ if(s&&s.id) baru[s.id]={chk:!!s.chk,jam:s.jam||"",oleh:s.oleh||"",foto:Array.isArray(s.foto)?s.foto:[]}; });
       if(!pend){ status=baru; simpanLokal(); render(); }
     }catch(e){}
@@ -9433,7 +9455,7 @@ function pilihTrackerPLU(plu){
     var bar=document.getElementById("clBar"); if(bar) bar.style.width=(template.length?Math.round(sel/template.length*100):0)+"%";
   }
   function jadwalDorongSegera(){ clearTimeout(timer); pend=1; timer=setTimeout(dorong,300); }
-  window.clGantiTanggal=function(v){ tanggal=v||hariIni(); muatLokal(); render(); ambilStatus(); };
+  window.clGantiTanggal=function(v){ lepasKonteks(); tanggal=v||hariIni(); muatLokal(); render(); ambilStatus(); };
   window.clSimpanToko=function(){
     var kode=String((document.getElementById("clKodeToko")||{}).value||"").trim().toUpperCase();
     var nama=String((document.getElementById("clNamaToko")||{}).value||"").trim().toUpperCase();
@@ -9446,7 +9468,7 @@ function pilihTrackerPLU(plu){
       trackerExpLoadLocalForStore(baru); renderTrackerStoreIdentityUI(); renderTrackerExp();
       airaSyncStore(false).catch(function(){});
     }catch(e){}
-    toko=baru; muatLokal(); renderToko(); render(); ambilStatus();
+    lepasKonteks(); toko=baru; muatLokal(); renderToko(); render(); ambilStatus();
   };
   /* ---------- atur daftar (Admin Penuh) ---------- */
   window.clAturDaftarAdmin=function(){
