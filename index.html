@@ -1957,7 +1957,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
 <div class="so-head">📋 SO RAWAN</div>
 <div id="soTokoBox"><div style="border:1px solid #fdba74;border-radius:14px;padding:12px;background:#fff7ed;margin-bottom:12px;"><div style="font-weight:950;color:#9a3412;margin-bottom:8px;">🏪 TOKO</div><div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><div style="position: relative;"><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">KODE TOKO</div><input class="so-in" id="soKodeToko" autocomplete="off" placeholder="1GXX" value="1G4Q"></div><div style="position: relative;"><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">NAMA TOKO</div><input class="so-in" id="soNamaToko" autocomplete="off" placeholder="NAMA TOKO" value="SAT PRAMUKA PENGAMBANGAN"></div></div><button class="so-btn" type="button" style="background:#ea580c;color:#fff;margin-top:8px;" onclick="soSimpanToko()">💾 SIMPAN TOKO</button><div style="font-size:12px;color:#9a3412;margin-top:8px;">SO tersimpan untuk <b>1G4Q SAT PRAMUKA PENGAMBANGAN</b>. Toko lain tidak melihat SO ini.</div></div></div>
 <div class="so-tabs" id="soTabs" style="display: flex;"><button type="button" id="soTabTebus" class="so-tab aktif" onclick="soPilih('tebus')">SO TEBUS</button><button type="button" id="soTabPejabat" class="so-tab" onclick="soPilih('pejabat')">SO PEJABAT</button><button type="button" id="soTabCustom" class="so-tab" style="flex:1 0 100%;" onclick="soPilih('custom')">SO CUSTOM <span style="font-weight:600;font-size:11px;">(di luar Tebus &amp; Pejabat)</span></button></div>
-<div id="soIsi"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;"><div><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">JUDUL (OPSIONAL)</div><input class="so-in" id="soJudul" value="" placeholder="contoh: TEBUS 16 OKT 2026" oninput="soUbahJudul(this.value)"></div><div><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">TANGGAL</div><input class="so-in" id="soTanggal" value="" placeholder="boleh dikosongkan" oninput="soUbahTanggal(this.value)"></div></div><details style="margin-bottom:10px;border:1px solid #fed7aa;border-radius:12px;padding:8px 10px;background:#fffbeb;"><summary style="font-weight:900;color:#9a3412;font-size:13px;cursor:pointer;">✏️ Nama kolom di PDF (bisa diubah)</summary><div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px;"><div><div style="font-size:10px;font-weight:800;color:#64748b;margin-bottom:2px;">JUDUL SHIFT 1</div><input class="so-in" maxlength="24" style="padding:8px;font-size:13px;" value="SHIFT3" oninput="soUbahLabel('g',0,this.value)"></div><div><div style="font-size:10px;font-weight:800;color:#64748b;margin-bottom:2px;">JUDUL SHIFT 2</div><input class="so-in" maxlength="24" style="padding:8px;font-size:13px;" value="SHIFT1" oninput="soUbahLabel('g',1,this.value)"></div><div><div style="font-size:10px;font-weight:800;color:#64748b;margin-bottom:2px;">JUDUL SHIFT 3</div><input class="so-in" maxlength="24" style="padding:8px;font-size:13px;" value="SHIFT2" oninput="soUbahLabel('g',2,this.value)"></div><div><div style="font-size:10px;font-weight:800;color:#64748b;margin-bottom:2px;">ISI KOLOM 1</div><input class="so-in" maxlength="24" style="padding:8px;font-size:13px;" value="DISPLAY" oninput="soUbahLabel('s',0,this.value)"></div><div><div style="font-size:10px;font-weight:800;color:#64748b;margin-bottom:2px;">ISI KOLOM 2</div><input class="so-in" maxlength="24" style="padding:8px;font-size:13px;" value="GUDANG" oninput="soUbahLabel('s',1,this.value)"></div><div><div style="font-size:10px;font-weight:800;color:#64748b;margin-bottom:2px;">ISI KOLOM 3</div><input class="so-in" maxlength="24" style="padding:8px;font-size:13px;" value="OH" oninput="soUbahLabel('s',2,this.value)"></div><div><div style="font-size:10px;font-weight:800;color:#64748b;margin-bottom:2px;">KOLOM PLU</div><input class="so-in" maxlength="24" style="padding:8px;font-size:13px;" value="PLU" oninput="soUbahLabel('h',0,this.value)"></div><div><div style="font-size:10px;font-weight:800;color:#64748b;margin-bottom:2px;">KOLOM NAMA</div><input class="so-in" maxlength="24" style="padding:8px;font-size:13px;" value="DESC" oninput="soUbahLabel('h',1,this.value)"></div></div><button class="so-mini" type="button" style="margin-top:8px;" onclick="soResetLabel()">↺ Kembalikan nama kolom bawaan</button></details><div style="position:relative;margin-bottom:10px;"><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">TAMBAH BARANG</div><input class="so-in" id="soCari" autocomplete="off" placeholder="Ketik PLU, nama barang, atau barcode..." oninput="soKetik()" onfocus="soKetik()"><div class="exp-suggest" id="soSaran"></div><div id="soPesan" style="font-size:12px;font-weight:800;color:#b45309;min-height:16px;margin-top:4px;"></div></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><button class="so-btn" type="button" style="background:#16a34a;color:#fff;" onclick="soEdit()">✔ Selesai</button><button class="so-btn" type="button" style="background:#ffedd5;color:#9a3412;" onclick="soSpasiAkhir()">↕ Beri Spasi</button><button class="so-btn" type="button" style="background:#fee2e2;color:#b91c1c;" onclick="soReset()">⟲ Reset</button></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><button class="so-btn" id="soBtnPdf" type="button" style="background:linear-gradient(120deg,#ea580c,#dc2626);color:#fff;flex:1;min-width:150px;" onclick="soPdf(false)">📄 Jadikan PDF &amp; Bagikan</button><button class="so-btn" id="soBtnUnduh" type="button" style="background:#fff7ed;color:#9a3412;border:2px solid #fdba74;" onclick="soPdf(true)">⬇ Simpan PDF</button></div><div id="soHitung" style="font-size:12px;font-weight:800;color:#64748b;margin-bottom:6px;">0 barang · SO TEBUS · tersimpan otomatis</div><div id="soDaftar" style="border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;background:#fff;"><div style="padding:14px;color:#64748b;font-size:13px;">Belum ada barang. Ketik PLU, nama, atau barcode di atas, atau <button class="so-mini" type="button" onclick="soMuatContoh()">📥 muat contoh dari PDF</button></div></div></div>
+<div id="soIsi"></div>
 </div>
 <div class="kartu" id="kartuChecklist" style="margin-top: 14px; display: none !important;">
 <div class="cl-head">✅ CHECKLIST KEBERSIHAN</div>
@@ -8930,7 +8930,7 @@ function pilihTrackerPLU(plu){
     pejabat:{g:["SHIFT 1","SHIFT 2","SHIFT 3"],s:["SALES","GUDANG","OH"],h:["PLU","DESCRIPTION"]},
     sederhana:{c:["No","PLU","Nama Barang","Fisik","On Hand"]}
   };
-  function kosong(j){ var o={judul:"",tanggal:"",items:[],t:0,lab:{}}; if(j==="custom") o.f="sederhana"; return o; }
+  function kosong(j){ var o={judul:"",tanggal:"",items:[],t:0,lab:{},o:"p"}; if(j==="custom") o.f="sederhana"; return o; }
   function fmtDari(d,jenis){ return jenis==="custom"?(d.f==="tebus"||d.f==="pejabat"?d.f:"sederhana"):jenis; }
   function etiket(d,fmt){
     var dasar=LABEL_DEF[fmt], o={}, ov=(d.lab&&d.lab[fmt])||{};
@@ -8963,7 +8963,7 @@ function pilihTrackerPLU(plu){
         D0.pend[j]=0;
       }else if(D0.pend[j]===1){
         var d=D0[j];
-        var r=await airaStoreRequest({action:"so-save",kodeToko:kode0,jenis:j,judul:d.judul,tanggal:d.tanggal,items:d.items,format:JSON.stringify({f:d.f||null,lab:d.lab||{}})});
+        var r=await airaStoreRequest({action:"so-save",kodeToko:kode0,jenis:j,judul:d.judul,tanggal:d.tanggal,items:d.items,format:JSON.stringify({f:d.f||null,lab:d.lab||{},o:d.o||"p"})});
         D0.pend[j]=0; d.t=Date.parse(r.updatedAt)||d.t;
       }
       simpanD0();
@@ -8985,7 +8985,7 @@ function pilihTrackerPLU(plu){
         if(sv){
           var t=Date.parse(sv.updated_at)||0;
           if(t>(lok.t||0)){ var fm={}; try{ fm=JSON.parse(sv.format||"{}")||{}; }catch(e){ fm={f:sv.format}; }
-          D[j]={judul:sv.judul||"",tanggal:sv.tanggal||"",items:Array.isArray(sv.items)?sv.items:[],t:t,lab:fm.lab||{}}; if(j==="custom") D[j].f=fm.f||"sederhana"; berubah=true; }
+          D[j]={judul:sv.judul||"",tanggal:sv.tanggal||"",items:Array.isArray(sv.items)?sv.items:[],t:t,lab:fm.lab||{},o:fm.o==="l"?"l":"p"}; if(j==="custom") D[j].f=fm.f||"sederhana"; berubah=true; }
         }else if(lok.t&&(lok.items.length||lok.judul||lok.tanggal)){ D[j]=kosong(j); berubah=true; }
       });
       if(berubah){ simpanLokal(); if(edit&&cur().items.length&&!(document.activeElement&&/INPUT/i.test(document.activeElement.tagName))) edit=false; if(!edit||!document.activeElement||!/INPUT/i.test(document.activeElement.tagName)) render(); }
@@ -9033,7 +9033,7 @@ function pilihTrackerPLU(plu){
     items.forEach(function(it,i){
       if(it.s){ h+='<div class="'+(edit?'so-spasi':'')+'" style="'+(edit?'':'height:10px;')+'">'+(edit?'<span style="flex:1;">↕ SPASI (baris kosong)</span><button class="so-mini" type="button" onclick="soHapus('+i+')">✕</button>':'')+'</div>'; return; }
       no++;
-      h+='<div class="so-row"><span style="color:#94a3b8;font-size:11px;min-width:20px;">'+no+'</span><span class="so-plu">'+esc(it.p)+'</span><span class="so-nama">'+esc(it.n)+'</span>'+(edit?'<button class="so-mini" type="button" title="Ubah PLU / nama" onclick="soUbahBarang('+i+')">✎</button><button class="so-mini" type="button" title="Beri spasi di bawah baris ini" onclick="soSpasiBawah('+i+')">⤵ Spasi</button><button class="so-mini" type="button" style="background:#fee2e2;color:#b91c1c;" onclick="soHapus('+i+')">✕</button>':'')+'</div>';
+      h+='<div class="so-row"><span style="color:#94a3b8;font-size:11px;min-width:20px;">'+no+'</span><span class="so-plu">'+esc(it.p)+'</span><span class="so-nama"'+(it.n==="ITEM TIDAK DIKENAL"?' style="color:#dc2626;font-weight:800;"':'')+'>'+esc(it.n)+'</span>'+(edit?'<button class="so-mini" type="button" title="Ubah PLU / nama" onclick="soUbahBarang('+i+')">✎</button><button class="so-mini" type="button" title="Beri spasi di bawah baris ini" onclick="soSpasiBawah('+i+')">⤵ Spasi</button><button class="so-mini" type="button" style="background:#fee2e2;color:#b91c1c;" onclick="soHapus('+i+')">✕</button>':'')+'</div>';
     });
     return h;
   }
@@ -9058,6 +9058,7 @@ function pilihTrackerPLU(plu){
       else{ L.g.forEach(function(_,i){ h+=kotakLabel("g",i,"JUDUL SHIFT "+(i+1)); }); L.s.forEach(function(_,i){ h+=kotakLabel("s",i,"ISI KOLOM "+(i+1)); }); L.h.forEach(function(_,i){ h+=kotakLabel("h",i,i===0?"KOLOM PLU":"KOLOM NAMA"); }); }
       h+='</div><button class="so-mini" type="button" style="margin-top:8px;" onclick="soResetLabel()">↺ Kembalikan nama kolom bawaan</button></details>';
       h+='<div style="position:relative;margin-bottom:10px;"><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">TAMBAH BARANG</div><input class="so-in" id="soCari" autocomplete="off" placeholder="Ketik PLU, nama barang, atau barcode..." oninput="soKetik()" onfocus="soKetik()"/><div class="exp-suggest" id="soSaran"></div><div id="soPesan" style="font-size:12px;font-weight:800;color:#b45309;min-height:16px;margin-top:4px;"></div></div>';
+      h+='<details'+(d.items.length?'':' open')+' style="margin-bottom:10px;border:1px solid #bbf7d0;border-radius:12px;padding:8px 10px;background:#f0fdf4;"><summary style="font-weight:900;color:#166534;font-size:13px;cursor:pointer;">📋 Tempel banyak PLU sekaligus</summary><div style="font-size:11px;color:#475569;margin:8px 0 6px;line-height:1.5;">Salin kolom PLU dari Excel lalu tempel di sini (satu per baris, atau dipisah spasi/koma). Nama barang terisi otomatis dari Master PLU. PLU yang tidak ada di Master tampil sebagai <b>ITEM TIDAK DIKENAL</b>. Baris kosong di antara PLU menjadi <b>spasi/jeda</b>.</div><textarea id="soTempel" rows="6" placeholder="Contoh:\n234\n244\n246\n\n5328\n5329" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #86efac;border-radius:10px;font:14px monospace;resize:vertical;"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"><button class="so-btn" type="button" style="background:#16a34a;color:#fff;" onclick="soTempelProses()">➕ Masukkan ke Daftar</button><button class="so-btn" type="button" style="background:#e2e8f0;color:#334155;" onclick="soSegarkanNama()">🔄 Segarkan nama dari Master</button></div><div id="soTempelHasil" style="font-size:12px;margin-top:8px;line-height:1.5;"></div></details>';
     }else{
       h+='<div style="margin-bottom:10px;"><div style="font-size:18px;font-weight:950;color:#7c2d12;">'+esc(d.judul||NAMA[aktif])+'</div><div style="font-size:12px;color:#64748b;">TANGGAL : '+esc(d.tanggal||"-")+(aktif==="custom"?' · Kolom: '+(function(){ var f=fmtDari(d,aktif), L=etiket(d,f); return f==="sederhana"?L.c.join(' · '):L.s.join(' · '); })():'')+'</div></div>';
     }
@@ -9065,6 +9066,11 @@ function pilihTrackerPLU(plu){
     h+='<button class="so-btn" type="button" style="background:'+(edit?'#16a34a;color:#fff':'#e0f2fe;color:#075985')+';" onclick="soEdit()">'+(edit?'✔ Selesai':'✏️ Edit')+'</button>';
     if(edit) h+='<button class="so-btn" type="button" style="background:#ffedd5;color:#9a3412;" onclick="soSpasiAkhir()">↕ Beri Spasi</button>';
     h+='<button class="so-btn" type="button" style="background:#fee2e2;color:#b91c1c;" onclick="soReset()">⟲ Reset</button></div>';
+    (function(){
+      var ls=d.o==="l";
+      function tb(aktif,teks,kode){ return '<button class="so-btn" type="button" style="flex:1;min-width:120px;'+(aktif?'background:#0f766e;color:#fff;':'background:#e2e8f0;color:#334155;')+'" onclick="soUbahOrientasi(\''+kode+'\')">'+teks+'</button>'; }
+      h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;"><span style="font-size:12px;font-weight:900;color:#64748b;">KERTAS PDF</span>'+tb(!ls,"📄 Potret (tegak)","p")+tb(ls,"🖼️ Lanskap (mendatar)","l")+'</div>';
+    })();
     h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><button class="so-btn" id="soBtnPdf" type="button" style="background:linear-gradient(120deg,#ea580c,#dc2626);color:#fff;flex:1;min-width:150px;" onclick="soPdf(false)">📄 Jadikan PDF &amp; Bagikan</button><button class="so-btn" id="soBtnUnduh" type="button" style="background:#fff7ed;color:#9a3412;border:2px solid #fdba74;" onclick="soPdf(true)">⬇ Simpan PDF</button></div>';
     h+='<div id="soHitung" style="font-size:12px;font-weight:800;color:#64748b;margin-bottom:6px;"></div>';
     h+='<div id="soDaftar" style="border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;background:#fff;"></div>';
@@ -9127,6 +9133,60 @@ function pilihTrackerPLU(plu){
     if(box){ box.style.display="none"; box.innerHTML=""; }
     var dft=document.getElementById("soDaftar"); if(dft&&dft.scrollTop!==undefined) dft.scrollTop=dft.scrollHeight;
   }
+  /* PLU -> nama dari Master PLU. Mengenali PLU biasa, PLU + angka cek di ujung (>=7 digit), dan barcode. */
+  function cariTunggal(tok){
+    var t=String(tok||"").trim(); if(!t) return null;
+    var cand=[t];
+    if(/^\d+$/.test(t)){
+      var n0=String(parseInt(t,10)); if(cand.indexOf(n0)<0) cand.push(n0);
+      if(t.length>=7){ var d1=t.slice(0,-1); cand.push(d1,String(parseInt(d1,10))); }
+    }
+    for(var i=0;i<cand.length;i++){ if(masterPLU[cand[i]]) return {p:cand[i],n:masterPLU[cand[i]]}; }
+    if(/^\d{8,14}$/.test(t)){ for(var b in masterBarcode){ if(String(masterBarcode[b])===t&&masterPLU[b]) return {p:b,n:masterPLU[b]}; } }
+    return null;
+  }
+  function uraiTempel(teks){
+    var out=[], judul=/^(PLU|KODE|NO|NOMOR|DESKRIPSI|DESC|DESCP|NAMA|BARANG|BARCODE|NAMA BARANG)$/i;
+    String(teks||"").replace(/\u00a0/g," ").split(/\r?\n/).forEach(function(l){
+      var sx=l.trim();
+      if(!sx){ out.push({kosong:1}); return; }
+      var tok=sx.split(/[\s,;|]+/).filter(Boolean), ang=tok.filter(function(x){ return /^\d{3,14}$/.test(x); });
+      if(ang.length===tok.length) ang.forEach(function(x){ out.push({tok:x}); });          /* beberapa PLU dalam satu baris */
+      else if(/^\d{3,14}$/.test(tok[0])) out.push({tok:tok[0]});                            /* "PLU nama ..." -> ambil PLU saja */
+      else if(tok.length===1&&/^[A-Za-z0-9]{3,12}$/.test(tok[0])&&!judul.test(tok[0])) out.push({tok:tok[0]});
+      else out.push({abaikan:sx});
+    });
+    return out;
+  }
+  window.soTempelProses=function(){
+    var ta=document.getElementById("soTempel"), hs=document.getElementById("soTempelHasil"); if(!ta) return;
+    var u=uraiTempel(ta.value);
+    if(!u.some(function(x){ return x.tok; })){ if(hs) hs.innerHTML='<span style="color:#b45309;">Tidak ada PLU yang terbaca. Tempel daftar PLU (angka) terlebih dahulu.</span>'; return; }
+    var d=cur(), ada={}; d.items.forEach(function(it){ if(it.p) ada[it.p]=1; });
+    var baru=0, dobel=0, abaikan=0, spasi=0, tdk=[];
+    u.forEach(function(x){
+      if(x.kosong){ var last=d.items[d.items.length-1]; if(d.items.length&&!last.s){ d.items.push({s:1}); spasi++; } return; }
+      if(x.abaikan){ abaikan++; return; }
+      var r=cariTunggal(x.tok), pp=r?r.p:x.tok, nn=r?r.n:"ITEM TIDAK DIKENAL";
+      if(ada[pp]){ dobel++; return; }
+      ada[pp]=1; d.items.push({p:pp,n:nn}); baru++; if(!r) tdk.push(pp);
+    });
+    ubah(); segar();
+    var h='<b style="color:#166534;">✔ '+baru+' barang ditambahkan</b>'+(spasi?' · '+spasi+' spasi':'');
+    if(tdk.length) h+='<br><span style="color:#dc2626;font-weight:800;">⚠ '+tdk.length+' PLU tidak dikenal: '+esc(tdk.slice(0,25).join(", ")+(tdk.length>25?" …":""))+'</span>';
+    if(dobel) h+='<br><span style="color:#64748b;">'+dobel+' PLU sudah ada di daftar (dilewati)</span>';
+    if(abaikan) h+='<br><span style="color:#64748b;">'+abaikan+' baris bukan PLU (diabaikan)</span>';
+    if(hs) hs.innerHTML=h;
+    ta.value="";
+    var dft=document.getElementById("soDaftar"); if(dft&&dft.scrollTop!==undefined) dft.scrollTop=dft.scrollHeight;
+  };
+  window.soSegarkanNama=function(){
+    var d=cur(), n=0;
+    d.items.forEach(function(it){ if(it.p&&it.n==="ITEM TIDAK DIKENAL"){ var r=cariTunggal(it.p); if(r){ it.p=r.p; it.n=r.n; n++; } } });
+    if(n){ ubah(); segar(); }
+    var hs=document.getElementById("soTempelHasil"); if(hs) hs.innerHTML=n?'<b style="color:#166534;">✔ '+n+' nama diperbarui dari Master PLU</b>':'<span style="color:#64748b;">Tidak ada nama yang bisa diperbarui.</span>';
+  };
+  window.soUbahOrientasi=function(v){ cur().o=(v==="l"?"l":"p"); ubah(); render(); };
   window.soSpasiAkhir=function(){ var it=cur().items; if(!it.length||it[it.length-1].s) return; it.push({s:1}); ubah(); segar(); };
   window.soSpasiBawah=function(i){ var it=cur().items; if(it[i+1]&&it[i+1].s) return; it.splice(i+1,0,{s:1}); ubah(); segar(); };
   window.soHapus=function(i){ cur().items.splice(i,1); ubah(); segar(); };
@@ -9211,12 +9271,13 @@ function pilihTrackerPLU(plu){
   window.soPdf=async function(unduh){
     var d=cur();
     if(!hitung()){ alert("Belum ada barang di daftar ini."); return; }
-    if(hitung()>110&&!confirm("Barangnya sangat banyak ("+hitung()+"). Agar muat satu lembar, tulisan akan sangat kecil. Lanjut membuat PDF?")) return;
+    var lanskap=d.o==="l";
+    if(hitung()>(lanskap?75:110)&&!confirm("Barangnya sangat banyak ("+hitung()+"). Agar muat satu lembar, tulisan akan sangat kecil"+(lanskap?" (coba pilih Potret agar lebih besar)":"")+". Lanjut membuat PDF?")) return;
     var btn=document.getElementById(unduh?"soBtnUnduh":"soBtnPdf"), teksAwal=btn?btn.innerHTML:"";
     if(btn){ btn.disabled=true; btn.textContent="Menyiapkan PDF..."; }
     try{
       await window.airaSiapkanPdfLib();
-      var doc=new window.jspdf.jsPDF({unit:"pt",format:"a4",orientation:"portrait"});
+      var doc=new window.jspdf.jsPDF({unit:"pt",format:"a4",orientation:lanskap?"landscape":"portrait"});
       window.soBuatPdf(doc,d,aktif,(toko.kode+(toko.nama?" "+toko.nama:"")).trim());
       var nama=("SO-"+NAMA[aktif].replace("SO ","")+"-"+toko.kode+(d.judul?"-"+d.judul:"")).replace(/[^A-Za-z0-9._-]+/g,"-")+".pdf";
       var file=new File([doc.output("blob")],nama,{type:"application/pdf"});
