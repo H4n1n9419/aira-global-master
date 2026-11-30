@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>BRP Online Reporting</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+      [v-cloak] { display: none; }
+      .dropdown-list {
+        max-height: 250px; overflow-y: auto; position: absolute; z-index: 9999; width: 100%;
+        background: white; border: 2px solid #dc2626; border-radius: 0.75rem;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3); left: 0; top: 100%;
+      }
+      .sticky-header {
+        position: sticky; top: 0; z-index: 1000; background: white; border-bottom: 2px solid #f1f5f9;
+      }
+      .loading-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.95); z-index: 10000;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        color: white; text-align: center; padding: 20px;
+      }
+      .photo-preview {
+        max-height: 100px; object-fit: cover; border-radius: 0.5rem; border: 2px solid #e5e7eb;
+      }
+      .fade-in { animation: fadeIn 0.3s ease-in-out; }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .progress-bar-container {
+        width: 100%; max-width: 300px; background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px; overflow: hidden; margin: 20px 0; height: 12px;
+      }
+      .progress-bar {
+        height: 100%; background: linear-gradient(90deg, #10b981, #34d399, #10b981);
+        background-size: 200% 100%; animation: shimmer 1.5s infinite linear;
+        border-radius: 10px; transition: width 0.3s ease;
+      }
+      @keyframes shimmer {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+      }
+      .add-plu-button-container { margin-top: 16px; margin-bottom: 8px; width: 100%; }
+      .add-plu-button {
+        width: 100%; background: linear-gradient(135deg, #10b981, #059669); color: white;
+        border: none; padding: 14px 20px; border-radius: 12px; font-weight: bold; font-size: 14px;
+        display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+        transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+      }
+      .add-plu-button:hover {
+        background: linear-gradient(135deg, #0da271, #047857); transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+      }
+      .add-plu-button:active { transform: translateY(0); }
+      .plu-counter-badge {
+        position: absolute; top: -8px; right: -8px; background: #ef4444; color: white;
+        width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center;
+        justify-content: center; font-size: 12px; font-weight: bold; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+      .button-content { position: relative; display: inline-block; }
+      .qty-input-container { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+      .qty-input-wrapper {
+        display: flex; align-items: center; border: 2px solid #e5e7eb; border-radius: 8px;
+        overflow: hidden; background: white;
+      }
+      .qty-btn {
+        width: 40px; height: 40px; background: #f3f4f6; border: none;
+        display: flex; align-items: center; justify-content: center; cursor: pointer;
+        font-size: 18px; color: #374151; transition: all 0.2s;
+      }
+      .qty-btn:hover { background: #e5e7eb; }
+      .qty-btn:active { background: #d1d5db; }
+      .qty-btn.decrease { border-right: 1px solid #e5e7eb; }
+      .qty-btn.increase { border-left: 1px solid #e5e7eb; }
+      .qty-input {
+        width: 60px; height: 40px; border: none; text-align: center; font-size: 16px;
+        font-weight: bold; color: #111827; background: white;
+      }
+      .qty-input:focus { outline: none; background: #fef3c7; }
+      .qty-label {
+        font-size: 12px; font-weight: bold; color: #374151; display: flex; align-items: center; gap: 4px;
+      }
+      .qty-label i { color: #dc2626; }
+      .plu-header {
+        background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 8px;
+        padding: 8px 12px; margin-bottom: 8px;
+      }
+      .plu-header-title { font-size: 12px; font-weight: bold; color: #92400e; }
+      .photo-btn-disabled {
+        opacity: 0.5; cursor: not-allowed; pointer-events: none;
+        background: linear-gradient(135deg, #9ca3af, #6b7280) !important;
+      }
+      .photo-label-info {
+        font-size: 10px; padding: 8px; border-radius: 6px; margin-top: 4px; text-align: center;
+      }
+      .photo-label-info.foto-wajib { background-color: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+      .photo-label-info.tidak-perlu-foto { background-color: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+      .master-load-error {
+        background: linear-gradient(135deg, #fee2e2, #fecaca); border: 2px solid #ef4444;
+        border-radius: 10px; padding: 15px; margin: 15px 0; text-align: center;
+      }
+      .no-plu-warning {
+        background: linear-gradient(135deg, #fef3c7, #fde68a); border: 2px solid #f59e0b;
+        border-radius: 8px; padding: 8px; margin-top: 8px;
+      }
+      .no-plu-warning-text {
+        font-size: 10px; color: #92400e; font-weight: bold; text-align: center;
+      }
+      /* Gaya untuk input yang hanya bisa dipilih dari dropdown */
+      .autocomplete-input {
+        background-color: white !important;
+        cursor: text !important;
+      }
+      .dropdown-item {
+        padding: 12px 16px;
+        cursor: pointer;
+        border-bottom: 1px solid #f1f5f9;
+        transition: all 0.2s;
+      }
+      .dropdown-item:hover {
+        background-color: #fef2f2;
+      }
+      .dropdown-item:last-child {
+        border-bottom: none;
+      }
+      .dropdown-highlight {
+        background-color: #fef3c7;
+        font-weight: bold;
+      }
+      /* Styling untuk input yang belum divalidasi */
+      .input-not-validated {
+        border-color: #fbbf24 !important;
+        background-color: #fffbeb !important;
+      }
+      .input-invalid {
+        border-color: #ef4444 !important;
+        background-color: #fef2f2 !important;
+      }
+      .input-valid {
+        border-color: #10b981 !important;
+        background-color: #f0fdf4 !important;
+      }
+      .validation-message {
+        font-size: 10px;
+        margin-top: 4px;
+        padding-left: 4px;
+      }
+      .validation-error {
+        color: #ef4444;
+      }
+      .validation-success {
+        color: #10b981;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-800 min-h-screen font-sans">
+    <div id="app" v-cloak class="max-w-md mx-auto bg-white min-h-screen shadow-2xl border-t-8 border-red-600 pb-12">
+      
+      <!-- Loading Overlay -->
+      <div v-if="isLoading" class="loading-overlay">
+        <div class="text-center">
+          <div class="relative mb-6">
+            <div class="animate-spin rounded-full h-20 w-20 border-t-4 border-b-4 border-white mb-4"></div>
+            <div class="absolute inset-0 flex items-center justify-center">
+              <span class="text-white font-bold text-lg">{{ uploadProgress }}%</span>
+            </div>
+          </div>
+          
+          <div class="progress-bar-container">
+            <div class="progress-bar" :style="{ width: uploadProgress + '%' }"></div>
+          </div>
+          
+          <p class="font-bold tracking-widest uppercase text-sm mb-2">{{ loadingText }}</p>
+          <p v-if="masterLoadError" class="text-xs text-red-300 bg-red-900/30 p-2 rounded-lg">
+            <i class="fas fa-exclamation-triangle mr-2"></i>{{ masterLoadError }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Header -->
+      <div class="sticky-header p-4 shadow-sm">
+        <h1 class="text-lg font-black text-center text-gray-800 uppercase tracking-tighter mb-2">
+          BRP Online Reporting
+        </h1>
+        <div class="grid grid-cols-2 gap-2 bg-slate-900 p-3 rounded-xl">
+          <div class="border-r border-slate-700">
+            <p class="text-[9px] text-slate-400 uppercase font-bold">Master Data</p>
+            <p :class="[masterLoaded ? 'text-green-400' : 'text-red-400']" class="font-mono text-[10px] font-bold">
+              {{ masterLoaded ? '● LIVE' : '● OFFLINE' }}
+            </p>
+          </div>
+          <div class="text-right">
+            <p class="text-[9px] text-slate-400 uppercase font-bold">Waktu</p>
+            <p class="text-yellow-400 font-mono text-xs font-bold">{{ currentDate }} {{ currentTime }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Message -->
+      <div v-if="masterLoadError && !isLoading" class="master-load-error mx-4 mt-4">
+        <div class="flex items-center justify-center gap-2 mb-2">
+          <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+          <p class="font-bold text-red-700">Gagal Memuat Master Data</p>
+        </div>
+        <p class="text-xs text-red-600 mb-3">{{ masterLoadError }}</p>
+        <button @click="retryLoadMaster" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors">
+          <i class="fas fa-redo mr-2"></i>Coba Lagi
+        </button>
+      </div>
+
+      <!-- Main Content -->
+      <div class="p-5 space-y-5">
+        
+        <!-- Form Input -->
+        <div class="space-y-4">
+          <!-- Input Driver dengan autocomplete terkunci -->
+          <div class="relative">
+            <label class="text-[10px] font-black text-slate-500 uppercase ml-1">Driver *</label>
+            <input
+              v-model="form.driver"
+              @focus="showDriverDropdown = true"
+              @input="onDriverInput"
+              @keydown="handleDriverKeydown"
+              @blur="onDriverBlur"
+              type="text"
+              :placeholder="masterLoaded ? 'Ketik untuk mencari driver...' : 'Input manual'"
+              :class="['w-full p-3 border-2 rounded-xl mt-1 outline-none text-sm autocomplete-input', 
+                       getDriverInputClass()]"
+              ref="driverInput"
+            />
+            <div v-if="!driverValidated && form.driver && masterLoaded" class="validation-message validation-error">
+              <i class="fas fa-exclamation-circle mr-1"></i>Pilih driver dari daftar yang muncul
+            </div>
+            <div v-if="driverValidated && masterLoaded" class="validation-message validation-success">
+              <i class="fas fa-check-circle mr-1"></i>Driver sudah dipilih dari daftar
+            </div>
+            <div v-if="masterLoaded && showDriverDropdown && filteredDrivers.length" 
+                 class="dropdown-list mt-1">
+              <div v-for="(driver, index) in filteredDrivers" 
+                   :key="index"
+                   @mousedown="selectDriver(driver)"
+                   :class="['dropdown-item', hoveredDriverIndex === index ? 'bg-red-50' : '']"
+                   @mouseenter="hoveredDriverIndex = index">
+                <span v-html="highlightMatch(driver, form.driver)"></span>
+              </div>
+            </div>
+            <div v-if="masterLoaded && showDriverDropdown && filteredDrivers.length === 0 && form.driver" 
+                 class="dropdown-list mt-1 p-3 text-sm text-gray-500">
+              Tidak ada driver yang cocok dengan "{{ form.driver }}"
+            </div>
+          </div>
+
+          <!-- Input Nopol dengan autocomplete terkunci -->
+          <div class="relative">
+            <label class="text-[10px] font-black text-slate-500 uppercase ml-1">Nopol *</label>
+            <input
+              v-model="form.nopol"
+              @focus="showNopolDropdown = true"
+              @input="onNopolInput"
+              @keydown="handleNopolKeydown"
+              @blur="onNopolBlur"
+              type="text"
+              :placeholder="masterLoaded ? 'Ketik untuk mencari nopol...' : 'Input manual'"
+              :class="['w-full p-3 border-2 rounded-xl mt-1 outline-none text-sm autocomplete-input', 
+                       getNopolInputClass()]"
+              ref="nopolInput"
+            />
+            <div v-if="!nopolValidated && form.nopol && masterLoaded" class="validation-message validation-error">
+              <i class="fas fa-exclamation-circle mr-1"></i>Pilih nopol dari daftar yang muncul
+            </div>
+            <div v-if="nopolValidated && masterLoaded" class="validation-message validation-success">
+              <i class="fas fa-check-circle mr-1"></i>Nopol sudah dipilih dari daftar
+            </div>
+            <div v-if="masterLoaded && showNopolDropdown && filteredNopols.length" 
+                 class="dropdown-list mt-1">
+              <div v-for="(nopol, index) in filteredNopols" 
+                   :key="index"
+                   @mousedown="selectNopol(nopol)"
+                   :class="['dropdown-item', hoveredNopolIndex === index ? 'bg-red-50' : '']"
+                   @mouseenter="hoveredNopolIndex = index">
+                <span v-html="highlightMatch(nopol, form.nopol)"></span>
+              </div>
+            </div>
+            <div v-if="masterLoaded && showNopolDropdown && filteredNopols.length === 0 && form.nopol" 
+                 class="dropdown-list mt-1 p-3 text-sm text-gray-500">
+              Tidak ada nopol yang cocok dengan "{{ form.nopol }}"
+            </div>
+          </div>
+
+          <!-- Input Toko -->
+          <div class="relative">
+            <label class="text-[10px] font-black text-slate-500 uppercase ml-1">Kode / Nama Toko *</label>
+            <input
+              v-model="form.toko"
+              @focus="focusField = 'toko'"
+              type="text"
+              :placeholder="masterLoaded ? 'Cari toko' : 'Input manual'"
+              class="w-full p-3 bg-slate-50 border-2 border-slate-200 rounded-xl mt-1 outline-none focus:border-red-500 text-sm"
+            />
+            <div v-if="masterLoaded && focusField === 'toko' && form.toko.length > 0 && getFiltered('toko').length" class="dropdown-list mt-1">
+              <div v-for="item in getFiltered('toko')" @click="selectValue('toko', item)" class="p-3 hover:bg-red-50 cursor-pointer border-b text-sm">
+                {{ typeof item === 'object' ? item.kode + ' - ' + item.nama : item }}
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-green-50 p-4 rounded-xl border-2 border-green-200">
+            <label class="text-[10px] font-bold text-green-700 uppercase">Saran Toko (Opsional)</label>
+            <textarea
+              v-model="form.saran_toko"
+              placeholder="Masukkan saran perbaikan untuk toko..."
+              class="w-full p-3 border-2 border-green-300 rounded-lg mt-1 outline-none focus:border-green-500 text-sm"
+              rows="3"
+            ></textarea>
+            <p class="text-[9px] text-green-600 mt-1">Saran akan disimpan di sheet "Report"</p>
+          </div>
+
+          <div class="bg-blue-50 p-4 rounded-xl border-2 border-blue-200">
+            <label class="text-[10px] font-bold text-blue-600 uppercase">NIK & Nama COS/ACOS</label>
+            <input
+              v-model="form.cos_info"
+              type="text"
+              placeholder="NIK - Nama"
+              class="w-full p-3 border-2 border-blue-300 rounded-lg mt-1 outline-none focus:border-blue-500 text-sm"
+            />
+          </div>
+        </div>
+
+        <!-- PLU Items Section -->
+        <div class="bg-gradient-to-br from-slate-50 to-slate-100 p-4 rounded-2xl border-2 border-slate-300">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-black text-slate-700 text-[10px] uppercase">
+              Detail Barang Temuan ({{ pluItems.length }} PLU)
+            </h3>
+            <div class="text-xs font-bold px-3 py-1 bg-gradient-to-r from-red-500 to-rose-600 text-white rounded-full">
+              TOTAL QTY: {{ totalQtyBRP }}
+            </div>
+          </div>
+          
+          <div class="space-y-4">
+            <div v-for="(item, index) in pluItems" :key="item.id" class="bg-white p-3 rounded-xl border-2 border-slate-200 shadow-sm fade-in">
+              
+              <div class="plu-header">
+                <div class="plu-header-title">
+                  PLU #{{ index + 1 }} - {{ item.data ? (item.data.nama || 'PLU Manual') : 'Belum dipilih' }}
+                </div>
+              </div>
+              
+              <div class="flex items-center gap-2 mb-3">
+                <span class="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded">{{ index + 1 }}</span>
+                <div class="flex-1 relative">
+                  <input
+                    v-model="item.searchText"
+                    @focus="setActiveRow(index)"
+                    type="text"
+                    placeholder="Cari PLU/Nama Barang"
+                    class="w-full p-3 text-sm border-2 border-slate-200 rounded-lg outline-none focus:border-yellow-500 bg-slate-50"
+                  />
+                  <div v-if="masterLoaded && activeRow === index && item.searchText" class="dropdown-list mt-1">
+                    <div v-for="barang in filteredBarang(index)" @click="selectItem(index, barang)" class="p-3 hover:bg-yellow-50 cursor-pointer border-b text-sm">
+                      <div class="font-bold text-red-600">{{ barang.plu }}</div>
+                      <div class="text-xs text-slate-600">{{ barang.nama }}</div>
+                    </div>
+                  </div>
+                </div>
+                <button v-if="pluItems.length > 1" @click="hapusPLU(index)" class="text-red-500 text-lg font-bold p-2 hover:bg-red-50 rounded-lg transition-colors">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              </div>
+
+              <!-- Data yang sudah dipilih -->
+              <div v-if="item.data" class="space-y-4">
+                
+                <!-- Warning untuk PLU "-" -->
+                <div v-if="isNoPLU(item.data)" class="no-plu-warning">
+                  <p class="no-plu-warning-text">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    PLU "-" dipilih: Barang rusak tanpa PLU spesifik. Qty default = 0.
+                  </p>
+                </div>
+
+                <!-- Qty Input -->
+                <div>
+                  <div class="qty-label">
+                    <i class="fas fa-boxes"></i>
+                    <span>JUMLAH BARANG RUSAK (Qty BRP):</span>
+                    <span class="ml-auto text-xs" :class="isNoPLU(item.data) ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'" class="px-2 py-1 rounded">
+                      Total: {{ item.data.qty_brp || (isNoPLU(item.data) ? 0 : 1) }}
+                    </span>
+                  </div>
+                  <div class="qty-input-container">
+                    <div class="qty-input-wrapper">
+                      <button @click="decreaseQty(index)" class="qty-btn decrease" :disabled="item.data.qty_brp <= 0">
+                        <i class="fas fa-minus"></i>
+                      </button>
+                      <input type="number" v-model.number="item.data.qty_brp" @input="validateQty(index)" :min="isNoPLU(item.data) ? 0 : 1" max="999" class="qty-input">
+                      <button @click="increaseQty(index)" class="qty-btn increase">
+                        <i class="fas fa-plus"></i>
+                      </button>
+                    </div>
+                    <button @click="resetQty(index)" class="text-xs text-red-600 font-bold hover:text-red-800 px-3 py-2 hover:bg-red-50 rounded-lg transition-colors">
+                      <i class="fas fa-redo-alt mr-1"></i>Reset
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Alasan dan Foto -->
+                <div class="mt-3 p-4 bg-gradient-to-r from-red-50 to-rose-50 rounded-xl border-2 border-red-200">
+                  <p class="text-[11px] font-bold text-red-700 mb-3 flex items-center gap-2">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    PILIH ALASAN BARANG RUSAK: *
+                  </p>
+                  <div class="space-y-2">
+                    <label v-for="alasan in alasanOptions" :key="alasan" class="flex items-center text-xs p-2 hover:bg-white rounded-lg cursor-pointer transition-colors">
+                      <input type="radio" :name="'alasan_' + item.id" :value="alasan" v-model="item.data.alasan" class="mr-3 h-4 w-4 text-red-600">
+                      <span class="flex-1">{{ alasan }}</span>
+                      <i class="fas fa-check-circle text-green-500 ml-2" v-if="item.data.alasan === alasan"></i>
+                    </label>
+                  </div>
+
+                  <!-- Upload Foto -->
+                  <div v-if="item.data.alasan" class="mt-4 pt-3 border-t border-red-200">
+                    <p class="text-[11px] font-bold text-blue-700 mb-3 flex items-center gap-2">
+                      <i class="fas fa-camera"></i>
+                      UPLOAD FOTO BARANG RUSAK: *
+                    </p>
+                    
+                    <input type="file" accept="image/*" capture="environment" @change="(e) => handlePhotoForPLU(index, e)" class="hidden" :id="'photoBtn_' + item.id" :disabled="shouldDisablePhoto(item.data)">
+                    
+                    <div class="flex flex-col gap-3">
+                      <label :for="'photoBtn_' + item.id" :class="getPhotoButtonClass(item.data)" 
+                             :title="shouldDisablePhoto(item.data) ? 'Foto tidak diperlukan untuk alasan Tidak Ada BRP' : ''">
+                        <i class="fas fa-camera-retro mr-2"></i>
+                        {{ getPhotoButtonText(item.data) }}
+                      </label>
+                      
+                      <div :class="['photo-label-info', shouldDisablePhoto(item.data) ? 'tidak-perlu-foto' : 'foto-wajib']">
+                        <i :class="shouldDisablePhoto(item.data) ? 'fas fa-info-circle mr-1' : 'fas fa-exclamation-circle mr-1'"></i>
+                        {{ getPhotoInfoText(item.data) }}
+                      </div>
+                      
+                      <div v-if="item.data.foto && !shouldDisablePhoto(item.data)" class="flex items-center justify-between gap-3 bg-white p-3 rounded-lg border-2 border-slate-200">
+                        <img :src="item.data.foto" class="photo-preview w-20 h-20">
+                        <div class="flex flex-col gap-2">
+                          <span class="text-xs text-green-600 font-bold">
+                            <i class="fas fa-check-circle mr-1"></i>Foto sudah diupload
+                          </span>
+                          <button @click="removePhotoForPLU(index)" class="text-red-500 text-xs font-bold hover:text-red-700 flex items-center gap-1">
+                            <i class="fas fa-trash"></i> Hapus Foto
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Tombol Tambah PLU -->
+          <div class="add-plu-button-container">
+            <div class="button-content">
+              <button @click="tambahPLU" class="add-plu-button">
+                <i class="fas fa-plus-circle text-xl"></i>
+                <span>TAMBAH PLU BARANG RUSAK</span>
+              </button>
+              <div class="plu-counter-badge" v-if="pluItems.length > 0">{{ pluItems.length }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <button @click="simpanTemuan" :class="[
+          'w-full text-white font-black py-4 rounded-2xl text-sm uppercase shadow-lg transition-all duration-300',
+          canSubmit 
+            ? 'bg-gradient-to-r from-red-600 via-rose-600 to-pink-600 hover:from-red-700 hover:via-rose-700 hover:to-pink-700 hover:shadow-xl transform hover:-translate-y-1' 
+            : 'bg-gradient-to-r from-gray-400 to-gray-500 cursor-not-allowed'
+        ]" :disabled="!canSubmit || isSubmitting">
+          <span v-if="!isSubmitting" class="flex items-center justify-center gap-3">
+            <i class="fas fa-paper-plane text-lg"></i>
+            KIRIM LAPORAN ({{ selectedItemsCount }} PLU, {{ totalQtyBRP }} PCS)
+          </span>
+          <span v-else class="flex items-center justify-center gap-2">
+            <div class="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></div>
+            SEDANG MENGIRIM DATA...
+          </span>
+        </button>
+
+        <!-- Footer -->
+        <div class="text-center text-xs text-slate-500 pt-4 border-t border-slate-300">
+          <p class="text-[10px] font-bold">Sistem BRP Online v5.1 © {{ currentYear }}</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxHS5UNtMt6chjapDPf2tAEausmElxRM1kvZz0impxb7FhEnL47KVd6NXWvexttp6U/exec";
+      const { createApp, ref, onMounted, computed } = Vue;
+
+      createApp({
+        setup() {
+          console.log('BRP App Starting...');
+          
+          // Refs
+          const currentTime = ref("");
+          const currentDate = ref("");
+          const isLoading = ref(true);
+          const isSubmitting = ref(false);
+          const focusField = ref(null);
+          const activeRow = ref(null);
+          const uploadProgress = ref(0);
+          const loadingText = ref("Memuat aplikasi...");
+          const masterLoadError = ref("");
+          const masterLoaded = ref(false);
+          const currentYear = ref(new Date().getFullYear());
+          const showDriverDropdown = ref(false);
+          const showNopolDropdown = ref(false);
+          const hoveredDriverIndex = ref(-1);
+          const hoveredNopolIndex = ref(-1);
+          const driverValidated = ref(false);
+          const nopolValidated = ref(false);
+          const driverInput = ref(null);
+          const nopolInput = ref(null);
+          let pluCounter = 0;
+
+          // Data
+          const master = ref({ drivers: [], nopols: [], tokos: [], barangs: [] });
+          const form = ref({ driver: "", nopol: "", toko: "", saran_toko: "", cos_info: "" });
+          const alasanOptions = [
+            "Kemasan bocor", "Kemasan sobek", "Kemasan penyok", "Kemasan Kempes",
+            "Kemasan/Product Basah", "Produk Expired", "Tidak Ada BRP"
+          ];
+          const pluItems = ref([]);
+
+          // Computed properties untuk filtering
+          const filteredDrivers = computed(() => {
+            if (!masterLoaded.value || !form.value.driver) {
+              return master.value.drivers.slice(0, 10);
+            }
+            const searchTerm = form.value.driver.toLowerCase();
+            return master.value.drivers
+              .filter(driver => driver.toLowerCase().includes(searchTerm))
+              .slice(0, 10);
+          });
+
+          const filteredNopols = computed(() => {
+            if (!masterLoaded.value || !form.value.nopol) {
+              return master.value.nopols.slice(0, 10);
+            }
+            const searchTerm = form.value.nopol.toLowerCase();
+            return master.value.nopols
+              .filter(nopol => nopol.toLowerCase().includes(searchTerm))
+              .slice(0, 10);
+          });
+
+          // Computed untuk validasi submit
+          const canSubmit = computed(() => {
+            if (!form.value.driver || !form.value.nopol || !form.value.toko) return false;
+            if (selectedItemsCount.value === 0) return false;
+            
+            // Jika master data tersedia, driver dan nopol harus divalidasi
+            if (masterLoaded.value) {
+              if (!driverValidated.value || !nopolValidated.value) return false;
+            }
+            
+            return true;
+          });
+
+          // Helper function untuk highlight text
+          function highlightMatch(text, search) {
+            if (!search) return text;
+            const regex = new RegExp(`(${search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+            return text.replace(regex, '<span class="dropdown-highlight">$1</span>');
+          }
+
+          // Helper function untuk cek PLU "-"
+          function isNoPLU(itemData) {
+            if (!itemData || !itemData.plu) return false;
+            const pluValue = String(itemData.plu || "").trim();
+            return pluValue === "" || pluValue === "-" || pluValue === "0" || pluValue === "0.00";
+          }
+
+          // Computed
+          const totalQtyBRP = computed(() => {
+            return pluItems.value.filter(item => item.data).reduce((total, item) => {
+              const qty = Number(item.data.qty_brp);
+              return total + (isNaN(qty) ? 0 : qty);
+            }, 0);
+          });
+          
+          const selectedItemsCount = computed(() => pluItems.value.filter(item => item.data !== null).length);
+
+          // Helper functions untuk foto
+          function shouldDisablePhoto(itemData) {
+            return itemData && itemData.alasan === "Tidak Ada BRP";
+          }
+          
+          function getPhotoButtonText(itemData) {
+            if (!itemData) return "AMBIL FOTO BARANG";
+            if (shouldDisablePhoto(itemData)) return "FOTO TIDAK DIPERLUKAN";
+            return itemData.foto ? "GANTI FOTO BARANG" : "AMBIL FOTO BARANG";
+          }
+          
+          function getPhotoInfoText(itemData) {
+            if (!itemData) return "";
+            if (shouldDisablePhoto(itemData)) return "Foto tidak diperlukan untuk alasan Tidak Ada BRP";
+            return "Foto wajib diupload untuk PLU ini sebagai bukti barang rusak";
+          }
+          
+          function getPhotoButtonClass(itemData) {
+            const baseClass = "inline-flex items-center justify-center px-4 py-3 rounded-xl text-sm font-bold cursor-pointer shadow-md transition-all";
+            if (shouldDisablePhoto(itemData)) {
+              return baseClass + " photo-btn-disabled bg-gradient-to-r from-gray-400 to-gray-500 text-gray-200";
+            } else {
+              return baseClass + " bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700";
+            }
+          }
+
+          // Fungsi untuk mendapatkan class input berdasarkan status validasi
+          function getDriverInputClass() {
+            if (!masterLoaded.value) return 'bg-slate-50 border-slate-200';
+            if (!form.value.driver) return 'bg-slate-50 border-slate-200';
+            if (driverValidated.value) return 'input-valid';
+            return 'input-not-validated';
+          }
+          
+          function getNopolInputClass() {
+            if (!masterLoaded.value) return 'bg-slate-50 border-slate-200';
+            if (!form.value.nopol) return 'bg-slate-50 border-slate-200';
+            if (nopolValidated.value) return 'input-valid';
+            return 'input-not-validated';
+          }
+
+          // Fungsi untuk autocomplete Driver dan Nopol dengan validasi ketat
+          function onDriverInput() {
+            if (masterLoaded.value) {
+              showDriverDropdown.value = true;
+              hoveredDriverIndex.value = -1;
+              // Reset validasi saat user mengetik
+              driverValidated.value = false;
+            }
+          }
+          
+          function onNopolInput() {
+            if (masterLoaded.value) {
+              showNopolDropdown.value = true;
+              hoveredNopolIndex.value = -1;
+              // Reset validasi saat user mengetik
+              nopolValidated.value = false;
+            }
+          }
+          
+          function onDriverBlur() {
+            setTimeout(() => {
+              showDriverDropdown.value = false;
+              // Jika input driver tidak valid, reset ke kosong
+              if (masterLoaded.value && form.value.driver && !driverValidated.value) {
+                form.value.driver = "";
+              }
+            }, 200);
+          }
+          
+          function onNopolBlur() {
+            setTimeout(() => {
+              showNopolDropdown.value = false;
+              // Jika input nopol tidak valid, reset ke kosong
+              if (masterLoaded.value && form.value.nopol && !nopolValidated.value) {
+                form.value.nopol = "";
+              }
+            }, 200);
+          }
+          
+          function handleDriverKeydown(event) {
+            if (!masterLoaded.value) return;
+            
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              if (hoveredDriverIndex.value < filteredDrivers.value.length - 1) {
+                hoveredDriverIndex.value++;
+              }
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              if (hoveredDriverIndex.value > 0) {
+                hoveredDriverIndex.value--;
+              }
+            } else if (event.key === 'Enter') {
+              event.preventDefault();
+              if (hoveredDriverIndex.value >= 0 && hoveredDriverIndex.value < filteredDrivers.value.length) {
+                selectDriver(filteredDrivers.value[hoveredDriverIndex.value]);
+              }
+            } else if (event.key === 'Escape') {
+              showDriverDropdown.value = false;
+            } else if (event.key === 'Tab') {
+              // Jika belum divalidasi, cegah tab out
+              if (form.value.driver && !driverValidated.value) {
+                event.preventDefault();
+                alert("Pilih driver dari daftar yang muncul terlebih dahulu!");
+                showDriverDropdown.value = true;
+              }
+            }
+          }
+          
+          function handleNopolKeydown(event) {
+            if (!masterLoaded.value) return;
+            
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              if (hoveredNopolIndex.value < filteredNopols.value.length - 1) {
+                hoveredNopolIndex.value++;
+              }
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              if (hoveredNopolIndex.value > 0) {
+                hoveredNopolIndex.value--;
+              }
+            } else if (event.key === 'Enter') {
+              event.preventDefault();
+              if (hoveredNopolIndex.value >= 0 && hoveredNopolIndex.value < filteredNopols.value.length) {
+                selectNopol(filteredNopols.value[hoveredNopolIndex.value]);
+              }
+            } else if (event.key === 'Escape') {
+              showNopolDropdown.value = false;
+            } else if (event.key === 'Tab') {
+              // Jika belum divalidasi, cegah tab out
+              if (form.value.nopol && !nopolValidated.value) {
+                event.preventDefault();
+                alert("Pilih nopol dari daftar yang muncul terlebih dahulu!");
+                showNopolDropdown.value = true;
+              }
+            }
+          }
+          
+          function selectDriver(driver) {
+            form.value.driver = driver;
+            driverValidated.value = true;
+            showDriverDropdown.value = false;
+            
+            // Auto-focus ke nopol setelah memilih driver
+            setTimeout(() => {
+              nopolInput.value.focus();
+            }, 100);
+          }
+          
+          function selectNopol(nopol) {
+            form.value.nopol = nopol;
+            nopolValidated.value = true;
+            showNopolDropdown.value = false;
+            
+            // Auto-focus ke toko setelah memilih nopol
+            setTimeout(() => {
+              document.querySelector('input[v-model="form.toko"]').focus();
+            }, 100);
+          }
+
+          // Fungsi untuk menutup dropdown ketika klik di luar
+          function closeDropdowns(event) {
+            const isDriverInput = driverInput.value && driverInput.value.contains(event.target);
+            const isNopolInput = nopolInput.value && nopolInput.value.contains(event.target);
+            const isDriverDropdown = event.target.closest('.dropdown-list') && showDriverDropdown.value;
+            const isNopolDropdown = event.target.closest('.dropdown-list') && showNopolDropdown.value;
+            
+            if (!isDriverInput && !isDriverDropdown) {
+              showDriverDropdown.value = false;
+            }
+            if (!isNopolInput && !isNopolDropdown) {
+              showNopolDropdown.value = false;
+            }
+          }
+
+          // PLU functions
+          function initDefaultPLU() { tambahPLU(); }
+          
+          function tambahPLU() {
+            pluCounter++;
+            pluItems.value.push({ id: pluCounter, searchText: "", data: null });
+          }
+          
+          function hapusPLU(index) {
+            if (pluItems.value.length > 1) pluItems.value.splice(index, 1);
+            else alert("Minimal harus ada 1 PLU.");
+          }
+          
+          function increaseQty(index) {
+            if (pluItems.value[index]?.data) {
+              if (pluItems.value[index].data.qty_brp === undefined || pluItems.value[index].data.qty_brp === null) {
+                pluItems.value[index].data.qty_brp = isNoPLU(pluItems.value[index].data) ? 0 : 1;
+              }
+              if (pluItems.value[index].data.qty_brp < 999) {
+                pluItems.value[index].data.qty_brp++;
+              }
+            }
+          }
+          
+          function decreaseQty(index) {
+            if (pluItems.value[index]?.data) {
+              if (pluItems.value[index].data.qty_brp === undefined || pluItems.value[index].data.qty_brp === null) {
+                pluItems.value[index].data.qty_brp = isNoPLU(pluItems.value[index].data) ? 0 : 1;
+              }
+              const minValue = isNoPLU(pluItems.value[index].data) ? 0 : 1;
+              if (pluItems.value[index].data.qty_brp > minValue) {
+                pluItems.value[index].data.qty_brp--;
+              }
+            }
+          }
+          
+          function resetQty(index) {
+            if (pluItems.value[index]?.data) {
+              pluItems.value[index].data.qty_brp = isNoPLU(pluItems.value[index].data) ? 0 : 1;
+            }
+          }
+          
+          function validateQty(index) {
+            if (pluItems.value[index]?.data) {
+              let qty = Number(pluItems.value[index].data.qty_brp);
+              const noPLU = isNoPLU(pluItems.value[index].data);
+              const minValue = noPLU ? 0 : 1;
+              
+              if (isNaN(qty)) {
+                pluItems.value[index].data.qty_brp = minValue;
+              } else if (!noPLU && qty < 1) {
+                pluItems.value[index].data.qty_brp = 1;
+                alert("Qty BRP minimal 1 untuk PLU yang valid");
+              } else if (qty > 999) { 
+                pluItems.value[index].data.qty_brp = 999; 
+                alert("Maksimal Qty adalah 999"); 
+              } else if (noPLU && qty < 0) {
+                pluItems.value[index].data.qty_brp = 0;
+              }
+            }
+          }
+          
+          function setActiveRow(index) { 
+            activeRow.value = index; 
+          }
+          
+          function selectItem(idx, barang) {
+            // Cek apakah ini PLU "-" atau kosong
+            const pluValue = String(barang.plu || "").trim();
+            const noPLU = pluValue === "" || pluValue === "-" || pluValue === "0" || pluValue === "0.00";
+            
+            // Default qty = 0 untuk PLU "-", 1 untuk PLU biasa
+            const defaultQty = noPLU ? 0 : 1;
+            
+            pluItems.value[idx].data = { 
+              plu: barang.plu, 
+              nama: barang.nama, 
+              qty_brp: defaultQty,
+              alasan: "", 
+              foto: null 
+            };
+            pluItems.value[idx].searchText = "";
+            activeRow.value = null;
+          }
+          
+          function selectValue(field, val) {
+            form.value[field] = typeof val === 'object' ? `${val.kode} - ${val.nama}` : val;
+            focusField.value = null;
+          }
+          
+          function getFiltered(field) {
+            if (!masterLoaded.value || !form.value[field]) return [];
+            const s = form.value[field].toLowerCase();
+            if (field === "toko") return master.value.tokos.filter(i => i.kode.toLowerCase().includes(s) || i.nama.toLowerCase().includes(s)).slice(0, 10);
+            return [];
+          }
+          
+          function filteredBarang(idx) {
+            if (!masterLoaded.value) return [];
+            const searchText = pluItems.value[idx]?.searchText;
+            if (!searchText) return [];
+            const s = searchText.toLowerCase();
+            return master.value.barangs.filter(b => 
+              (b.plu && String(b.plu).toLowerCase().includes(s)) || 
+              (b.nama && b.nama.toLowerCase().includes(s))
+            ).slice(0, 15);
+          }
+
+          // Master Data Load
+          function muatDataMaster() {
+            console.log('Starting muatDataMaster...');
+            isLoading.value = true;
+            loadingText.value = "Memuat data master...";
+            masterLoadError.value = "";
+            
+            const url = WEB_APP_URL + "?callback=handleMasterData&t=" + Date.now();
+            console.log('Fetching from URL:', url);
+            
+            const script = document.createElement('script');
+            script.src = url;
+            
+            window.handleMasterData = function(data) {
+              console.log('Received master data:', data);
+              if (data.error) {
+                masterLoadError.value = "Error: " + data.error;
+                masterLoaded.value = false;
+              } else {
+                master.value = data;
+                masterLoaded.value = true;
+                masterLoadError.value = "";
+                console.log('Master data loaded successfully');
+              }
+              isLoading.value = false;
+              document.body.removeChild(script);
+              delete window.handleMasterData;
+            };
+            
+            script.onerror = function() {
+              console.error('Failed to load master data script');
+              masterLoadError.value = "Gagal memuat data master. Periksa koneksi internet.";
+              masterLoaded.value = false;
+              isLoading.value = false;
+              document.body.removeChild(script);
+              delete window.handleMasterData;
+            };
+            
+            document.body.appendChild(script);
+            
+            setTimeout(() => {
+              if (isLoading.value) {
+                console.log('Master data load timeout');
+                masterLoadError.value = "Timeout: Gagal memuat data master.";
+                masterLoaded.value = false;
+                isLoading.value = false;
+              }
+            }, 10000);
+          }
+
+          function retryLoadMaster() {
+            console.log('Retrying master data load...');
+            muatDataMaster();
+          }
+
+          // Photo handling
+          async function handlePhotoForPLU(index, e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            isLoading.value = true;
+            loadingText.value = "Mengoptimasi foto...";
+            try {
+              const reader = new FileReader();
+              reader.onload = (f) => {
+                const img = new Image();
+                img.src = f.target.result;
+                img.onload = () => {
+                  const canvas = document.createElement('canvas');
+                  const ctx = canvas.getContext('2d');
+                  let width = img.width, height = img.height;
+                  const max = 1024;
+                  if (width > height) { 
+                    if (width > max) { 
+                      const ratio = max / width; 
+                      width = max; 
+                      height = Math.round(height * ratio); 
+                    } 
+                  } else { 
+                    if (height > max) { 
+                      const ratio = max / height; 
+                      height = max; 
+                      width = Math.round(width * ratio); 
+                    } 
+                  }
+                  width = Math.max(width, 400); 
+                  height = Math.max(height, 300);
+                  canvas.width = width; 
+                  canvas.height = height;
+                  ctx.drawImage(img, 0, 0, width, height);
+                  pluItems.value[index].data.foto = canvas.toDataURL('image/jpeg', 0.75);
+                  isLoading.value = false;
+                };
+              };
+              reader.readAsDataURL(file);
+            } catch (error) {
+              console.error("Error processing photo:", error);
+              alert("Terjadi kesalahan saat memproses foto");
+              isLoading.value = false;
+            }
+          }
+          
+          function removePhotoForPLU(index) {
+            if (pluItems.value[index]?.data) pluItems.value[index].data.foto = null;
+          }
+
+          // Submit
+          async function simpanTemuan() {
+            if (isLoading.value || isSubmitting.value) return;
+            if (!form.value.driver || !form.value.nopol || !form.value.toko) {
+              return alert("❌ Lengkapi data: Driver, Nopol, dan Toko!");
+            }
+            
+            // Validasi ketat: Driver harus sudah divalidasi (dipilih dari dropdown)
+            if (masterLoaded.value && !driverValidated.value) {
+              driverInput.value.focus();
+              showDriverDropdown.value = true;
+              return alert("❌ Driver harus dipilih dari daftar yang muncul di dropdown!");
+            }
+            
+            // Validasi ketat: Nopol harus sudah divalidasi (dipilih dari dropdown)
+            if (masterLoaded.value && !nopolValidated.value) {
+              nopolInput.value.focus();
+              showNopolDropdown.value = true;
+              return alert("❌ Nopol harus dipilih dari daftar yang muncul di dropdown!");
+            }
+            
+            // Validasi: Driver harus ada di master data
+            if (masterLoaded.value && !master.value.drivers.includes(form.value.driver)) {
+              driverInput.value.focus();
+              showDriverDropdown.value = true;
+              return alert("❌ Driver harus dipilih dari daftar yang tersedia!");
+            }
+            
+            // Validasi: Nopol harus ada di master data
+            if (masterLoaded.value && !master.value.nopols.includes(form.value.nopol)) {
+              nopolInput.value.focus();
+              showNopolDropdown.value = true;
+              return alert("❌ Nopol harus dipilih dari daftar yang tersedia!");
+            }
+            
+            const selected = pluItems.value.filter(item => item.data !== null);
+            if (!selected.length) return alert("❌ Pilih minimal 1 barang rusak!");
+            
+            const errors = [];
+            selected.forEach((item) => {
+              if (!item.data.alasan) errors.push(`• PLU ${item.data.plu}: Pilih alasan barang rusak`);
+              if (!item.data.foto && item.data.alasan !== "Tidak Ada BRP") errors.push(`• PLU ${item.data.plu}: Upload foto sebagai bukti`);
+              
+              const qty = Number(item.data.qty_brp);
+              const noPLU = isNoPLU(item.data);
+              
+              if (noPLU && (isNaN(qty) || qty < 0)) {
+                errors.push(`• PLU ${item.data.plu}: Qty BRP untuk PLU "-" minimal 0`);
+              } else if (!noPLU && (isNaN(qty) || qty < 1)) {
+                errors.push(`• PLU ${item.data.plu}: Qty BRP minimal 1`);
+              }
+            });
+            
+            if (errors.length > 0) return alert("⚠️ PERBAIKI BERIKUT:\n\n" + errors.join("\n"));
+            
+            if (!confirm(`Kirim ${selected.length} PLU dengan total ${totalQtyBRP.value} pcs?`)) return;
+
+            isSubmitting.value = true;
+            isLoading.value = true;
+            uploadProgress.value = 0;
+            loadingText.value = "Mengirim data...";
+
+            const payload = selected.map((item) => ({
+              tanggal: `${currentDate.value} ${currentTime.value}`,
+              driver: form.value.driver, 
+              nopol: form.value.nopol, 
+              toko: form.value.toko,
+              saran_toko: form.value.saran_toko || "-", 
+              cos: form.value.cos_info || "-",
+              plu: item.data.plu, 
+              nama_barang: item.data.nama, 
+              alasan: item.data.alasan,
+              qty_brp: Number(item.data.qty_brp) || (isNoPLU(item.data) ? 0 : 1), 
+              foto: item.data.foto, 
+              sheet_name: "Report"
+            }));
+
+            try {
+              const formData = new FormData();
+              formData.append("data", JSON.stringify(payload));
+              
+              console.log('Sending data to:', WEB_APP_URL);
+              const response = await fetch(WEB_APP_URL, { 
+                method: "POST", 
+                body: formData, 
+                mode: 'no-cors' 
+              });
+              
+              // Simulate progress
+              const interval = setInterval(() => {
+                if (uploadProgress.value < 90) uploadProgress.value += 10;
+              }, 300);
+              
+              setTimeout(() => {
+                clearInterval(interval);
+                uploadProgress.value = 100;
+                loadingText.value = "Data berhasil dikirim!";
+                setTimeout(() => {
+                  isLoading.value = false;
+                  isSubmitting.value = false;
+                  alert(`✅ LAPORAN BERHASIL DIKIRIM!\n\nTotal: ${selected.length} PLU, ${totalQtyBRP.value} pcs`);
+                  form.value = { driver: "", nopol: "", toko: "", saran_toko: "", cos_info: "" };
+                  driverValidated.value = false;
+                  nopolValidated.value = false;
+                  pluItems.value = [];
+                  initDefaultPLU();
+                }, 1000);
+              }, 2000);
+            } catch (e) {
+              console.error('Submit error:', e);
+              isLoading.value = false;
+              isSubmitting.value = false;
+              alert(`❌ GAGAL MENGIRIM DATA\n\nError: ${e.message}`);
+            }
+          }
+
+          // Mount
+          onMounted(() => {
+            console.log('App mounted');
+            setInterval(() => {
+              const now = new Date();
+              currentTime.value = now.toLocaleTimeString("id-ID", { hour12: false });
+              currentDate.value = now.toLocaleDateString("id-ID", {
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric'
+              });
+            }, 1000);
+            
+            muatDataMaster();
+            initDefaultPLU();
+            
+            // Tambahkan event listener untuk menutup dropdown ketika klik di luar
+            document.addEventListener('click', closeDropdowns);
+          });
+
+          return {
+            // Refs
+            currentTime, 
+            currentDate, 
+            isLoading, 
+            isSubmitting, 
+            focusField, 
+            activeRow, 
+            uploadProgress,
+            loadingText, 
+            masterLoadError, 
+            masterLoaded, 
+            currentYear, 
+            master, 
+            form, 
+            alasanOptions,
+            pluItems, 
+            totalQtyBRP, 
+            selectedItemsCount,
+            showDriverDropdown,
+            showNopolDropdown,
+            hoveredDriverIndex,
+            hoveredNopolIndex,
+            driverValidated,
+            nopolValidated,
+            filteredDrivers,
+            filteredNopols,
+            canSubmit,
+            driverInput,
+            nopolInput,
+            
+            // Methods
+            highlightMatch,
+            isNoPLU,
+            shouldDisablePhoto,
+            getPhotoButtonText,
+            getPhotoInfoText,
+            getPhotoButtonClass,
+            getDriverInputClass,
+            getNopolInputClass,
+            onDriverInput,
+            onNopolInput,
+            onDriverBlur,
+            onNopolBlur,
+            handleDriverKeydown,
+            handleNopolKeydown,
+            selectDriver,
+            selectNopol,
+            tambahPLU, 
+            hapusPLU, 
+            increaseQty, 
+            decreaseQty, 
+            resetQty, 
+            validateQty,
+            muatDataMaster, 
+            retryLoadMaster, 
+            setActiveRow, 
+            selectValue, 
+            getFiltered, 
+            filteredBarang,
+            selectItem, 
+            handlePhotoForPLU, 
+            removePhotoForPLU, 
+            simpanTemuan
+          };
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>
