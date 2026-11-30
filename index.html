@@ -3,6 +3,11 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#050b1a">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AIRA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
 <title>REKAP CLEREK KASIR — V76</title>
@@ -1121,14 +1126,32 @@ body.aira-modern-home.aira-open-simulasi #posisiTrackerExpAkhir{display:none!imp
 .exp-wa-btn:active{transform:scale(.98);}
 @media(max-width:520px){.exp-wa-btn{width:100%;margin-left:0;text-align:center;}}
 </style>
-<link href="./manifest.json" rel="manifest">
-<meta content="#163b6d" name="theme-color">
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch((err) => console.warn("PWA service worker:", err));
-  });
-}
+<script id="airaPwa">
+/* AIRA sebagai aplikasi (PWA): daftar service worker + tombol "Pasang AIRA". */
+(function(){
+  var terpasang=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",function(){
+      navigator.serviceWorker.register("./sw.js").then(function(r){ try{ r.update(); }catch(e){} }).catch(function(err){ console.warn("PWA service worker:",err); });
+    });
+  }
+  var tunda=null, KUNCI="aira_pasang_tutup";
+  function sudahDitutup(){ try{ return Date.now()-Number(localStorage.getItem(KUNCI)||0)<7*86400000; }catch(e){ return false; } }
+  function sembunyi(){ var b=document.getElementById("airaPasangBar"); if(b) b.remove(); }
+  function tampil(){
+    if(terpasang||sudahDitutup()||document.getElementById("airaPasangBar")||!document.body) return;
+    var bar=document.createElement("div"); bar.id="airaPasangBar";
+    bar.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:99990;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:#0f172a;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 13px system-ui,sans-serif;max-width:420px;margin:0 auto;";
+    var t=document.createElement("div"); t.style.cssText="flex:1;min-width:0;"; t.textContent="📲 Pasang AIRA di layar utama HP";
+    var ya=document.createElement("button"); ya.type="button"; ya.textContent="Pasang"; ya.style.cssText="border:0;border-radius:10px;padding:8px 12px;background:#2563eb;color:#fff;font-weight:800;";
+    var x=document.createElement("button"); x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","Tutup"); x.style.cssText="border:0;background:transparent;color:#94a3b8;font-size:16px;padding:4px 6px;";
+    ya.onclick=async function(){ if(!tunda) return; try{ tunda.prompt(); await tunda.userChoice; }catch(e){} tunda=null; sembunyi(); };
+    x.onclick=function(){ try{ localStorage.setItem(KUNCI,String(Date.now())); }catch(e){} sembunyi(); };
+    bar.appendChild(t); bar.appendChild(ya); bar.appendChild(x); document.body.appendChild(bar);
+  }
+  window.addEventListener("beforeinstallprompt",function(e){ e.preventDefault(); tunda=e; if(document.body) tampil(); else document.addEventListener("DOMContentLoaded",tampil); });
+  window.addEventListener("appinstalled",function(){ terpasang=true; tunda=null; sembunyi(); });
+})();
 </script>
 
 <style id="simulasiIKTStyle">
@@ -11084,9 +11107,6 @@ window.airaQRGambar=function(teks,ukuran){
 <script id="airaShareTarget">
 /* Terima file database lewat menu "Bagikan" (AIRA harus sudah di-install ke layar utama). */
 (function(){
-  if("serviceWorker" in navigator){
-    window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
-  }
   async function ambilShare(){
     try{
       const cache=await caches.open("aira-share-v1");

@@ -1,48 +1,31 @@
 {
- "name": "AIRA — Rekap Clerek Kasir",
- "short_name": "AIRA",
- "description": "Rekap clerek kasir dan sinkron master PLU",
- "start_url": "/",
- "scope": "/",
- "display": "standalone",
- "orientation": "portrait",
- "background_color": "#050b1a",
- "theme_color": "#050b1a",
- "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any"
-  }
- ],
- "share_target": {
-  "action": "/share-target",
-  "method": "POST",
-  "enctype": "multipart/form-data",
-  "params": {
-   "files": [
-    {
-     "name": "dbfile",
-     "accept": [
-      "application/zip",
-      "application/x-zip-compressed",
-      "application/octet-stream",
-      "application/vnd.sqlite3",
-      "application/x-sqlite3",
-      ".zip",
-      ".db",
-      ".sqlite",
-      ".sqlite3"
-     ]
+  "id": "./",
+  "name": "AIRA",
+  "short_name": "AIRA",
+  "description": "AIRA - rekap clerek kasir, tracker EXP, SO dan checklist toko",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050b1a",
+  "theme_color": "#050b1a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "./?share=1",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "file",
+          "accept": ["application/zip", "application/x-zip-compressed", "application/octet-stream", "application/x-sqlite3", "application/vnd.sqlite3", ".zip", ".db"]
+        }
+      ]
     }
-   ]
   }
- }
 }
