@@ -194,8 +194,8 @@ async function bersihkanPemakaian(sb) {
   } catch (e) { /* pembersihan tidak boleh menggagalkan permintaan */ }
 }
 
-const TOKEN_ACTIONS = new Set(["global-master-get", "toko-get", "promo-get", "store-get", "tracker-upsert", "karyawan-get", "usage-log", "usage-file-send", "so-get", "so-save", "so-reset", "checklist-template-get", "checklist-get", "checklist-save", "checklist-photo-send", "checklist-photo-url", "topup-label-get"]);
-const SENSITIF = new Set(["verify", "verify-admin", "verify-plu-admin", "change", "change-admin", "change-plu-admin", "global-master-save", "global-master-add", "toko-add", "promo-save", "karyawan-add", "karyawan-save", "usage-list", "usage-file-url", "checklist-template-save", "topup-label-save"]);
+const TOKEN_ACTIONS = new Set(["global-master-get", "toko-get", "promo-get", "store-get", "tracker-upsert", "karyawan-get", "usage-log", "usage-file-send", "so-get", "so-save", "so-reset", "checklist-template-get", "checklist-get", "intranet-get", "checklist-save", "checklist-photo-send", "checklist-photo-url", "topup-label-get"]);
+const SENSITIF = new Set(["verify", "verify-admin", "verify-plu-admin", "change", "change-admin", "change-plu-admin", "global-master-save", "global-master-add", "toko-add", "promo-save", "intranet-save", "karyawan-add", "karyawan-save", "usage-list", "usage-file-url", "checklist-template-save", "topup-label-save"]);
 const GAGAL = new Set(["PIN_SALAH", "ADMIN_PIN_SALAH", "PIN_PLU_SALAH"]);
 const BATAS_GAGAL = 10;
 const JENDELA_MS = 15 * 60 * 1000;
@@ -362,6 +362,25 @@ async function core(event) {
       const { error } = await sb.from("aira_toko").upsert({ kode, nama, updated_at: new Date().toISOString() }, { onConflict: "kode" });
       if (error) throw new Error("Gagal menyimpan toko: " + error.message);
       return reply(200, { ok: true, kode, nama, updated: !!ada });
+    }
+
+    /* --- Daftar tautan INTRANET — bisa diubah Admin Penuh tanpa GitHub --- */
+    if (action === "intranet-get") {
+      const v = await getConfig(sb, "intranet_links");
+      return reply(200, { ok: true, items: Array.isArray(v) ? v : null });
+    }
+    if (action === "intranet-save") {
+      if (!(await checkAdmin(sb, body.pin))) return reply(200, { ok: false, error: "ADMIN_PIN_SALAH" });
+      if (!Array.isArray(body.items) || body.items.length > 60) return reply(200, { ok: false, error: "DATA_TIDAK_VALID" });
+      const items = [];
+      for (const it of body.items) {
+        const nama = String((it && it.nama) || "").trim().slice(0, 60);
+        const url = String((it && it.url) || "").trim().slice(0, 500);
+        if (!nama || !url) continue;
+        items.push({ nama, url, ikon: String((it && it.ikon) || "🔗").trim().slice(0, 8) });
+      }
+      await setConfig(sb, "intranet_links", items);
+      return reply(200, { ok: true, items });
     }
 
     /* --- Daftar Promo (PWP, SUEGER, SEGA, PSM, CEBAN) — diperbarui admin tiap minggu / 2 minggu --- */
