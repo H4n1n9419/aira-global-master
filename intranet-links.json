@@ -67,12 +67,14 @@
   {
     "nama": "ALFASTORE",
     "url": "https://alfastore.my.id/pro/",
-    "ikon": "🛒"
+    "ikon": "🛒",
+    "tab": true
   },
   {
     "nama": "DOWNLOAD APK HC IPHONE",
     "url": "https://apps.apple.com/id/app/human-capital-application/id6449690655?l=id",
-    "ikon": "🍎"
+    "ikon": "🍎",
+    "tab": true
   },
   {
     "nama": "PERMINTAAN ID CARD",

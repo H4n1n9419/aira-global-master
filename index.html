@@ -9775,7 +9775,10 @@ window.airaIntranetAturAdmin=function(){
     var nm=document.createElement("input"); nm.type="text"; nm.maxLength=60; nm.placeholder="Nama (mis. KOPERASI)"; nm.value=d.nama||"";
     var ur=document.createElement("input"); ur.type="text"; ur.maxLength=500; ur.placeholder="https://... atau brp.html"; ur.value=d.url||"";
     [nm,ur].forEach(function(x){ x.style.cssText="padding:9px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;"; });
-    kanan.appendChild(nm); kanan.appendChild(ur);
+    var tabLbl=document.createElement("label"); tabLbl.style.cssText="display:flex;align-items:center;gap:5px;font-size:11px;color:#64748b;";
+    var tabChk=document.createElement("input"); tabChk.type="checkbox"; tabChk.checked=!!d.tab; tabChk.className="il-admin-tab";
+    tabLbl.appendChild(tabChk); tabLbl.appendChild(document.createTextNode("Buka di tab Chrome biasa (centang bila layarnya kosong/blank di dalam AIRA)"));
+    kanan.appendChild(nm); kanan.appendChild(ur); kanan.appendChild(tabLbl);
     var del=document.createElement("button"); del.type="button"; del.textContent="🗑"; del.title="Hapus";
     del.style.cssText="flex:none;border:1px solid #fecaca;background:#fef2f2;border-radius:10px;padding:8px 10px;font-size:14px;";
     del.onclick=function(){ row.remove(); hitung(); };
@@ -9799,7 +9802,8 @@ window.airaIntranetAturAdmin=function(){
     Array.prototype.forEach.call(list.children,function(r){
       var ins=r.querySelectorAll("input");
       var ikon=ins[0].value.trim()||"🔗", nama=ins[1].value.trim(), url=ins[2].value.trim();
-      if(nama&&url) items.push({nama:nama,url:url,ikon:ikon});
+      var tabChk=r.querySelector(".il-admin-tab");
+      if(nama&&url) items.push(tabChk&&tabChk.checked?{nama:nama,url:url,ikon:ikon,tab:true}:{nama:nama,url:url,ikon:ikon});
     });
     if(!items.length){ alert("Daftar tidak boleh kosong."); return; }
     simpan.disabled=true; simpan.textContent="Menyimpan...";
@@ -11335,7 +11339,7 @@ window.airaQRGambar=function(teks,ukuran){
 /* Daftar tautan INTRANET: diutamakan dari server (bisa diubah Admin Penuh lewat menu Admin),
    lalu dari file intranet-links.json, lalu daftar bawaan di bawah ini bila keduanya tidak ada. */
 (function(){
-  var BAWAAN=[{"nama": "INTRANET", "url": "https://intranet.sat.co.id/", "ikon": "🌐"}, {"nama": "BST ONLINE", "url": "https://hobst0201.sat.co.id/", "ikon": "🧾"}, {"nama": "HUMAN CAPITAL", "url": "https://hohris0202.sat.co.id/?type=CUSTOM_VIEW&menuId=DASHBOARD", "ikon": "👥"}, {"nama": "KOPERASI", "url": "https://intranet.sat.co.id/koperasi/public/", "ikon": "🤝"}, {"nama": "RRAK", "url": "https://intranet.sat.co.id/rrak/public/", "ikon": "📊"}, {"nama": "ASSET ONLINE", "url": "https://intranet.sat.co.id/asset/public/", "ikon": "🏷️"}, {"nama": "BA ONLINE", "url": "https://hobao0201.sat.co.id/", "ikon": "📝"}, {"nama": "VALIDASI AUTO BTL", "url": "https://hovab0201.sat.co.id/index", "ikon": "✅"}, {"nama": "IKT ONLINE", "url": "https://dash-opr-mobile-dot-opr-mobile-reporting-sat-prd.et.r.appspot.com/iktDashboard", "ikon": "🎯"}, {"nama": "RESET PIN HC", "url": "https://hcpinreset0201.sat.co.id/", "ikon": "🔑"}, {"nama": "RESET PIN ETRANS", "url": "https://intranet.sat.co.id/pinreset-etrans/public/index/reset", "ikon": "🔑"}, {"nama": "RESET DEVICE ALFAONE", "url": "https://qrcode-absensi-reset-device-rjzigbgnna-et.a.run.app/", "ikon": "📱"}, {"nama": "BRP ONLINE", "url": "brp.html", "ikon": "📁"}, {"nama": "ALFASTORE", "url": "https://alfastore.my.id/pro/", "ikon": "🛒"}, {"nama": "DOWNLOAD APK HC IPHONE", "url": "https://apps.apple.com/id/app/human-capital-application/id6449690655?l=id", "ikon": "🍎"}, {"nama": "PERMINTAAN ID CARD", "url": "https://bit.ly/IDcardBanjarmasin", "ikon": "🪪"}];
+  var BAWAAN=[{"nama": "INTRANET", "url": "https://intranet.sat.co.id/", "ikon": "🌐"}, {"nama": "BST ONLINE", "url": "https://hobst0201.sat.co.id/", "ikon": "🧾"}, {"nama": "HUMAN CAPITAL", "url": "https://hohris0202.sat.co.id/?type=CUSTOM_VIEW&menuId=DASHBOARD", "ikon": "👥"}, {"nama": "KOPERASI", "url": "https://intranet.sat.co.id/koperasi/public/", "ikon": "🤝"}, {"nama": "RRAK", "url": "https://intranet.sat.co.id/rrak/public/", "ikon": "📊"}, {"nama": "ASSET ONLINE", "url": "https://intranet.sat.co.id/asset/public/", "ikon": "🏷️"}, {"nama": "BA ONLINE", "url": "https://hobao0201.sat.co.id/", "ikon": "📝"}, {"nama": "VALIDASI AUTO BTL", "url": "https://hovab0201.sat.co.id/index", "ikon": "✅"}, {"nama": "IKT ONLINE", "url": "https://dash-opr-mobile-dot-opr-mobile-reporting-sat-prd.et.r.appspot.com/iktDashboard", "ikon": "🎯"}, {"nama": "RESET PIN HC", "url": "https://hcpinreset0201.sat.co.id/", "ikon": "🔑"}, {"nama": "RESET PIN ETRANS", "url": "https://intranet.sat.co.id/pinreset-etrans/public/index/reset", "ikon": "🔑"}, {"nama": "RESET DEVICE ALFAONE", "url": "https://qrcode-absensi-reset-device-rjzigbgnna-et.a.run.app/", "ikon": "📱"}, {"nama": "BRP ONLINE", "url": "brp.html", "ikon": "📁"}, {"nama": "ALFASTORE", "url": "https://alfastore.my.id/pro/", "ikon": "🛒", "tab": true}, {"nama": "DOWNLOAD APK HC IPHONE", "url": "https://apps.apple.com/id/app/human-capital-application/id6449690655?l=id", "ikon": "🍎", "tab": true}, {"nama": "PERMINTAAN ID CARD", "url": "https://bit.ly/IDcardBanjarmasin", "ikon": "🪪"}];
   var daftar=BAWAAN, sudahCoba=false;
   window.airaIntranetBawaan=BAWAAN;
   function bisaDibuka(u){ u=String(u||""); return /^https?:\/\//i.test(u) || /^(?![a-z][a-z0-9+.-]*:)[\w\-./]+\.html?(\?.*)?$/i.test(u); }   /* alamat web, atau halaman di situs AIRA sendiri (mis. brp.html) */
@@ -11346,12 +11350,12 @@ window.airaQRGambar=function(teks,ukuran){
       if(!it||!it.nama) return;
       var ok=bisaDibuka(it.url);
       var a=document.createElement(ok?"button":"div"); a.className="intranet-link"+(ok?"":" mati");
-      if(ok){ a.type="button"; a.onclick=function(){ airaWebViewBuka(it.nama,it.url); }; }
+      if(ok){ a.type="button"; a.onclick=it.tab?function(){ window.open(it.url,"_blank","noopener"); }:function(){ airaWebViewBuka(it.nama,it.url); }; if(it.tab) a.title="Dibuka di tab Chrome (situs ini tidak bisa ditampilkan di dalam AIRA)"; }
       else{ a.onclick=function(){ alert("Alamat "+it.nama+" belum bisa dibuka.\nPerbaiki di menu Admin \u2192 Atur Tautan Intranet."); }; }
       var ik=document.createElement("span"); ik.className="il-ikon"; ik.textContent=it.ikon||"🔗";
       var nm=document.createElement("span"); nm.className="il-nama"; nm.textContent=String(it.nama).toUpperCase();
       if(!ok){ var kt=document.createElement("span"); kt.className="il-ket"; kt.textContent="Alamat belum valid"; nm.appendChild(kt); }
-      var pn=document.createElement("span"); pn.className="il-panah"; pn.textContent=ok?"›":"⚠";
+      var pn=document.createElement("span"); pn.className="il-panah"; pn.textContent=!ok?"⚠":(it.tab?"↗":"›");
       a.appendChild(ik); a.appendChild(nm); a.appendChild(pn); box.appendChild(a);
     });
   }
