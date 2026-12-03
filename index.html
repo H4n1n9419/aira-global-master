@@ -1753,12 +1753,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
   <button type="button" class="aira-menu-card aira-menu-intranet" onclick="airaOpenSection('intranet')"><span class="aira-menu-icon">🌐</span><span class="aira-menu-text"><span class="aira-menu-name">INTRANET</span></span><span class="aira-menu-arrow">›</span></button>
   <button type="button" class="aira-menu-card" onclick="airaOpenSection('admin')"><span class="aira-menu-icon">🔐</span><span class="aira-menu-text"><span class="aira-menu-name">ADMIN</span></span><span class="aira-menu-arrow">›</span></button>
 </div>
-<div class="kartu" id="kartuIntranet" style="display:none;">
-  <div style="font-weight:900;font-size:15px;margin-bottom:4px;">🌐 INTRANET</div>
-  <div style="font-size:12px;color:#64748b;margin-bottom:12px;">Ketuk salah satu untuk langsung membuka tautannya.</div>
-  <div id="intranetDaftar" style="display:flex;flex-direction:column;gap:10px;"></div>
-</div>
-<div class="aira-section-head" id="airaSectionHead" style="display: flex !important;"><button type="button" class="aira-section-back" onclick="airaBackHome()">‹</button><div><div class="aira-section-title" id="airaSectionTitle">ADMIN</div></div></div>
+<div class="aira-section-head" id="airaSectionHead" style="display: flex !important;"><button type="button" class="aira-section-back" onclick="airaNavBack()">‹</button><div><div class="aira-section-title" id="airaSectionTitle">ADMIN</div></div></div>
 <div id="airaStoreIdentity" class="kartu aira-store-identity" style="margin-top: 12px; display: none !important;">
   <div class="store-sync-head"><div><div class="store-sync-title">🏪 IDENTITAS TOKO</div><div class="store-sync-sub">Kode + nama toko menjadi ruang data bersama antar-HP</div></div><span id="airaSyncBadge" class="store-sync-badge error">OFFLINE</span></div>
   <div class="store-sync-grid">
@@ -2006,6 +2001,11 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
 <div class="so-tabs" id="soTabs" style="display: flex;"><button type="button" id="soTabTebus" class="so-tab aktif" onclick="soPilih('tebus')">SO TEBUS</button><button type="button" id="soTabPejabat" class="so-tab" onclick="soPilih('pejabat')">SO PEJABAT</button><button type="button" id="soTabCustom" class="so-tab" style="flex:1 0 100%;" onclick="soPilih('custom')">SO CUSTOM <span style="font-weight:600;font-size:11px;">(di luar Tebus &amp; Pejabat)</span></button></div>
 <div id="soIsi"></div>
 </div>
+<div class="kartu" id="kartuIntranet" style="display:none;">
+  <div style="font-weight:900;font-size:15px;margin-bottom:4px;">🌐 INTRANET</div>
+  <div style="font-size:12px;color:#64748b;margin-bottom:12px;">Ketuk salah satu untuk langsung membuka tautannya.</div>
+  <div id="intranetDaftar" style="display:flex;flex-direction:column;gap:10px;"></div>
+</div>
 <div class="kartu" id="kartuChecklist" style="margin-top: 14px; display: none !important;">
 <div class="cl-head">✅ CHECKLIST KEBERSIHAN</div>
 <div id="clTokoBox"><div style="border:1px solid #86efac;border-radius:14px;padding:12px;background:#f0fdf4;margin-bottom:12px;"><div style="font-weight:950;color:#166534;margin-bottom:8px;">🏪 TOKO</div><div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><div style="position: relative;"><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">KODE TOKO</div><input class="so-in" id="clKodeToko" autocomplete="off" placeholder="1GXX" value="1G4Q"></div><div style="position: relative;"><div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px;">NAMA TOKO</div><input class="so-in" id="clNamaToko" autocomplete="off" placeholder="NAMA TOKO" value="SAT PRAMUKA PENGAMBANGAN"></div></div><button class="so-btn" type="button" style="background:#16a34a;color:#fff;margin-top:8px;" onclick="clSimpanToko()">💾 SIMPAN TOKO</button><div style="font-size:12px;color:#166534;margin-top:8px;">Checklist untuk <b>1G4Q SAT PRAMUKA PENGAMBANGAN</b>. Toko lain tidak melihat checklist ini.</div></div></div>
@@ -2043,6 +2043,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
 <button class="btn" id="btnImporKaryawan" onclick="document.getElementById('fileKaryawanExcel').click()" style="background:#cffafe;color:#155e75;" type="button">📥 Impor Excel NIK &amp; Nama</button>
 <input id="fileKaryawanExcel" type="file" accept=".xlsx,.xls" style="display:none" onchange="imporKaryawanExcel(this)">
 <button class="btn" id="btnAturChecklist" onclick="clAturDaftarAdmin()" style="background:#dcfce7;color:#166534;" type="button">✅ Atur Daftar Checklist</button>
+<button class="btn" id="btnAturIntranet" onclick="airaIntranetAturAdmin()" style="background:#cffafe;color:#0e7490;" type="button">🌐 Atur Tautan Intranet</button>
 <button class="btn" id="btnDashboardPemakaian" onclick="bukaDashboardPemakaian()" style="background:#ede9fe;color:#5b21b6;" type="button">📊 Dashboard Pemakaian</button>
 <button class="btn" id="btnTambahToko" onclick="tambahTokoAdmin()" style="background:#fef3c7;color:#92400e;" type="button">🏪 Tambah Toko</button>
 <div id="panelDashboardPemakaian" style="width: 100%; margin-top: 10px;"></div>
@@ -2273,7 +2274,7 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
         <label>GM %<input id="iktTargetGM" inputmode="decimal" type="text" placeholder="Contoh: 20,91" autocomplete="off"></label>
         <label>GM RP <span style="font-size:11px;color:#047857;font-weight:700;">(OTOMATIS)</span><input id="iktTargetGMRP" inputmode="numeric" type="text" placeholder="Otomatis: Rp ..." autocomplete="off" readonly=""></label>
         <label>NET PROFIT<input id="iktTargetNetProfit" inputmode="numeric" type="text" placeholder="Contoh: Rp 50.000.000" autocomplete="off"></label>
-      <label>APC<input id="iktTargetAPC" inputmode="decimal" type="text" placeholder="Contoh: Rp 35.000" autocomplete="off"></label><label>PWP<input id="iktTargetPWP" inputmode="decimal" type="text" placeholder="Contoh: 941" autocomplete="off"></label><label>PSM<input id="iktTargetPSM" inputmode="decimal" type="text" placeholder="Contoh: 3.031" autocomplete="off"></label><label>SEGA<input id="iktTargetSEGA" inputmode="decimal" type="text" placeholder="Contoh: 495" autocomplete="off"></label><label>STD TOKO<input id="iktTargetSTDTOKO" inputmode="decimal" type="text" placeholder="Contoh: 397" autocomplete="off"></label><label>STD MEMBER<input id="iktTargetSTDMEMBER" inputmode="decimal" type="text" placeholder="Contoh: 160" autocomplete="off"></label>
+      <label>APC<input id="iktTargetAPC" inputmode="decimal" type="text" placeholder="Contoh: Rp 35.000" autocomplete="off"></label><label>PWP<input id="iktTargetPWP" inputmode="decimal" type="text" placeholder="Contoh: 941" autocomplete="off"></label><label>PSM<input id="iktTargetPSM" inputmode="decimal" type="text" placeholder="Contoh: 3.031" autocomplete="off"></label><label>SEGA<input id="iktTargetSEGA" inputmode="decimal" type="text" placeholder="Contoh: 495" autocomplete="off"></label><label>STD TOKO<input id="iktTargetSTDTOKO" inputmode="decimal" type="text" placeholder="Contoh: 397" autocomplete="off"></label><label>STD MEMBER %<input id="iktTargetSTDMEMBER" inputmode="decimal" type="text" placeholder="Contoh: 55 (persen dari STD TOKO)" autocomplete="off"></label>
       </div>
 
       <div class="simulasi-ikt-box actual">
@@ -2303,8 +2304,9 @@ body.aira-modern-home.aira-open-simulasi .simulasi-ikt-card{
           <tr><td>PWP</td><td id="iktOutTargetPWP">—</td><td id="iktOutActualPWP">—</td><td id="iktGapPWP">—</td><td id="iktAchPWP">—</td></tr>
           <tr><td>PSM</td><td id="iktOutTargetPSM">—</td><td id="iktOutActualPSM">—</td><td id="iktGapPSM">—</td><td id="iktAchPSM">—</td></tr>
           <tr><td>SEGA</td><td id="iktOutTargetSEGA">—</td><td id="iktOutActualSEGA">—</td><td id="iktGapSEGA">—</td><td id="iktAchSEGA">—</td></tr>
-          <tr><td>STD TOKO</td><td id="iktOutTargetSTDTOKO">—</td><td id="iktOutActualSTDTOKO">—</td><td id="iktGapSTDTOKO">—</td><td id="iktAchSTDTOKO">—</td></tr>
-          <tr><td>STD MEMBER</td><td id="iktOutTargetSTDMEMBER">—</td><td id="iktOutActualSTDMEMBER">—</td><td id="iktGapSTDMEMBER">—</td><td id="iktAchSTDMEMBER">—</td></tr>
+          <tr style="background:#f0fdf4;"><td><b>STD TOKO (Gabungan 50:50)</b></td><td>—</td><td>—</td><td>—</td><td id="iktAchSTDTOKOGabungan">—</td></tr>
+          <tr><td>↳ STD vs Target (50%)</td><td id="iktOutTargetSTDTOKO">—</td><td id="iktOutActualSTDTOKO">—</td><td id="iktGapSTDTOKO">—</td><td id="iktAchSTDTOKO">—</td></tr>
+          <tr><td>↳ Cont. Struk Member (50%)</td><td id="iktOutTargetSTDMEMBER">—</td><td id="iktOutActualSTDMEMBER">—</td><td id="iktGapSTDMEMBER">—</td><td id="iktAchSTDMEMBER">—</td></tr>
           </tbody>
       </table>
     </div>
@@ -2477,6 +2479,25 @@ function airaSetVisibility(section){
     }
   }
 }
+let airaNavStack=[], airaNavPushed=false;
+/* Satu entri riwayat (history) dipasang setiap kali tombol/gestur back HP perlu ditangkap, lalu
+   dipasang ULANG sesaat setelah dipakai (bila masih ada lapisan lain yang harus ditutup, mis. webview
+   di atas section). Dengan begitu tiap tombol back hanya perlu mengoper SATU langkah saja ke peramban,
+   yang jauh lebih tahan terhadap perilaku peramban yang kadang tidak konsisten untuk banyak langkah sekaligus. */
+function airaNavOpen(tutupFn){
+  airaNavStack.push(tutupFn);
+  if(!airaNavPushed){ try{ history.pushState({airaNav:1},''); airaNavPushed=true; }catch(e){} }
+}
+function airaNavBack(){   /* dipakai tombol kembali di atas: lewat history supaya selalu sinkron dengan tombol/gestur back HP */
+  if(airaNavStack.length){ try{ history.back(); return; }catch(e){} }
+  airaBackHome();
+}
+window.addEventListener('popstate',function(e){
+  if(!airaNavStack.length) return;   /* tak ada lapisan AIRA yang terbuka: biarkan perilaku back bawaan */
+  var fn=airaNavStack.pop(); try{ fn(); }catch(err){}
+  if(airaNavStack.length){ setTimeout(function(){ try{ history.pushState({airaNav:1},''); airaNavPushed=true; }catch(e){} },0); }
+  else airaNavPushed=false;
+});
 function airaOpenSection(section){
   document.body.classList.add('aira-modern-home','aira-section-open');
   document.body.classList.remove('aira-open-clerek','aira-open-simulasi','aira-open-temukan','aira-open-tracker','aira-open-sorawan','aira-open-checklist','aira-open-intranet','aira-open-admin');
@@ -2485,10 +2506,13 @@ function airaOpenSection(section){
   document.body.classList.add('aira-open-'+section);
   airaSetVisibility(section);
   window.scrollTo({top:0,behavior:'smooth'});
+  airaNavOpen(function(){ airaBackHome(true); });
 }
-function airaBackHome(){
+function airaBackHome(dariNav){
+  if(!dariNav&&airaNavStack.length){ airaNavStack.pop(); try{ history.back(); }catch(e){} return; }
   document.body.classList.remove('aira-section-open','aira-open-clerek','aira-open-simulasi','aira-open-temukan','aira-open-tracker','aira-open-sorawan','aira-open-checklist','aira-open-intranet','aira-open-admin');
   try{ if(typeof tutupAdminMasterPLU==='function') tutupAdminMasterPLU(); }catch(e){}
+  try{ if(typeof airaWebViewTutup==='function') airaWebViewTutup(true); }catch(e){}
   document.body.classList.add('aira-modern-home');
   airaSetVisibility(null);
   window.scrollTo({top:0,behavior:'smooth'});
@@ -7198,6 +7222,7 @@ function iktNum(v){return Number.isFinite(v)?Math.round(v).toLocaleString("id-ID
 function iktPct(v){return Number.isFinite(v)?v.toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2})+" %":"—";}
 function iktPctInput(v){return Number.isFinite(v)?v.toLocaleString("id-ID",{minimumFractionDigits:0,maximumFractionDigits:3})+" %":"";}
 function iktFormatMoneyInput(v){return Number.isFinite(v)&&v!==0?"Rp "+Math.round(v).toLocaleString("id-ID"):"";}
+function iktFormatIntInput(v){return Number.isFinite(v)&&v!==0?Math.round(v).toLocaleString("id-ID"):"";}
 function iktFormatPctInput(v){return Number.isFinite(v)?v.toLocaleString("id-ID",{minimumFractionDigits:0,maximumFractionDigits:3})+" %":"";}
 function iktSignedRp(v){
   if(!Number.isFinite(v))return "—";
@@ -7354,21 +7379,43 @@ function hitungSimulasiIKT(){
     iktSet("iktGapSEGA",(t||a)?(gap>0?"+":"")+iktNum(gap):"—",(t||a)?iktGapClass(gap):"");
     iktSet("iktAchSEGA",t?iktPct(ach):"—",t?iktAcvClass(ach):"");
   }
+  let achSTDTOKO=NaN, achSTDMEMBER=NaN;
   {
+    /* ↳ STD vs Target (50%): struk toko biasa, dibandingkan apa adanya (target vs actual, dalam jumlah struk). */
     const t=iktAngka(document.getElementById("iktTargetSTDTOKO")?.value), a=iktAngka(document.getElementById("iktActualSTDTOKO")?.value);
     const gap=a-t, ach=t?a/t*100:NaN;
+    achSTDTOKO=ach;
     iktSet("iktOutTargetSTDTOKO",t?iktNum(t):"—");
     iktSet("iktOutActualSTDTOKO",a?iktNum(a):"—");
     iktSet("iktGapSTDTOKO",(t||a)?(gap>0?"+":"")+iktNum(gap):"—",(t||a)?iktGapClass(gap):"");
     iktSet("iktAchSTDTOKO",t?iktPct(ach):"—",t?iktAcvClass(ach):"");
   }
   {
-    const t=iktAngka(document.getElementById("iktTargetSTDMEMBER")?.value), a=iktAngka(document.getElementById("iktActualSTDMEMBER")?.value);
-    const gap=a-t, ach=t?a/t*100:NaN;
-    iktSet("iktOutTargetSTDMEMBER",t?iktNum(t):"—");
-    iktSet("iktOutActualSTDMEMBER",a?iktNum(a):"—");
-    iktSet("iktGapSTDMEMBER",(t||a)?(gap>0?"+":"")+iktNum(gap):"—",(t||a)?iktGapClass(gap):"");
-    iktSet("iktAchSTDMEMBER",t?iktPct(ach):"—",t?iktAcvClass(ach):"");
+    /* ↳ Cont. Struk Member (50%): persen struk ber-member dibanding TOTAL struk (STD TOKO actual), dibandingkan dgn target persen.
+       Diisi dalam jumlah struk (bukan persen) di kolom ACTUAL, supaya mudah dihitung kasir; persennya dihitung otomatis.
+       Kolom GAP menunjukkan berapa struk ber-member LAGI yang dibutuhkan (dari total struk sekarang) agar capai 100% target. */
+    const targetPct=iktPersen(document.getElementById("iktTargetSTDMEMBER")?.value);
+    const totalStruk=iktAngka(document.getElementById("iktActualSTDTOKO")?.value);   // total struk toko sejauh ini
+    const aCount=iktAngka(document.getElementById("iktActualSTDMEMBER")?.value);      // struk ber-member sejauh ini
+    const actualPct=totalStruk?aCount/totalStruk*100:NaN;
+    const ach=targetPct?actualPct/targetPct*100:NaN;
+    achSTDMEMBER=ach;
+    const butuh=(targetPct&&totalStruk)?Math.ceil(targetPct/100*totalStruk):null;
+    const gapStruk=(butuh!=null && Number.isFinite(aCount))?butuh-aCount:null;
+    iktSet("iktOutTargetSTDMEMBER",targetPct?iktPct(targetPct):"—");
+    iktSet("iktOutActualSTDMEMBER",(aCount||Number.isFinite(actualPct))?iktNum(aCount)+" struk ("+(Number.isFinite(actualPct)?iktPct(actualPct):"—")+")":"—");
+    const gapPct=(Number.isFinite(actualPct)&&targetPct)?actualPct-targetPct:null;   /* selisih persen (poin persen), bukan rasio */
+    iktSet("iktGapSTDMEMBER",
+      gapStruk==null?"—":(gapStruk>0?"Butuh +"+iktNum(gapStruk)+" struk":"Sudah lebih "+iktNum(Math.abs(gapStruk))+" struk")
+        +(gapPct==null?"":" ("+(gapPct>0?"+":"")+iktNum(gapPct)+"%)"),
+      gapStruk==null?"":(gapStruk>0?"ikt-neg":"ikt-pos"));
+    iktSet("iktAchSTDMEMBER",targetPct?iktPct(ach):"—",targetPct?iktAcvClass(ach):"");
+  }
+  {
+    /* STD TOKO (Gabungan 50:50) = rata-rata pencapaian "STD vs Target" dan "Cont. Struk Member", seperti laporan BST Online. */
+    const dua=[achSTDTOKO,achSTDMEMBER].filter(Number.isFinite);
+    const gab=dua.length?dua.reduce((x,y)=>x+y,0)/dua.length:NaN;
+    iktSet("iktAchSTDTOKOGabungan",dua.length?iktPct(gab):"—",dua.length?iktAcvClass(gab):"");
   }
 
   /* SALES TAMBAHAN AGAR GM RP TERCAPAI: pada GM% actual saat ini, berapa Sales tambahan
@@ -7391,7 +7438,10 @@ function hitungSimulasiIKT(){
 
   /* STRUK/HARI AGAR STD TOKO & STD MEMBER CAPAI 100% (pola sama seperti TARGET SALES/HARI & GM RP/HARI) */
   [["STDTOKO","iktDailySTDTOKO","iktSisaSTDTOKO"],["STDMEMBER","iktDailySTDMEMBER","iktSisaSTDMEMBER"]].forEach(([key,idDaily,idSisa])=>{
-    const t=iktAngka(document.getElementById("iktTarget"+key)?.value), a=iktAngka(document.getElementById("iktActual"+key)?.value);
+    let t;
+    if(key==="STDMEMBER"){ const sTok=iktAngka(document.getElementById("iktTargetSTDTOKO")?.value), p=iktPersen(document.getElementById("iktTargetSTDMEMBER")?.value); t=p?Math.round(sTok*p/100):0; }
+    else t=iktAngka(document.getElementById("iktTarget"+key)?.value);
+    const a=iktAngka(document.getElementById("iktActual"+key)?.value);
     const sisa=Math.max(t-a,0), daily=sisaHari>0?sisa/sisaHari:NaN;
     const elD=document.getElementById(idDaily), elS=document.getElementById(idSisa);
     if(elD) elD.textContent=t?(sisa?(sisaHari>0?iktNum(Math.ceil(daily))+" struk":"—"):"Tercapai"):"—";
@@ -7407,17 +7457,34 @@ function hitungSimulasiIKT(){
 }
 
 const IKT_TARGET_STORAGE_KEY="aira_simulasi_ikt_target_v1";
+const IKT_TARGET_FIELDS={
+  netSales:"iktTargetNetSales", gm:"iktTargetGM", netProfit:"iktTargetNetProfit",
+  apc:"iktTargetAPC", pwp:"iktTargetPWP", psm:"iktTargetPSM", sega:"iktTargetSEGA",
+  stdToko:"iktTargetSTDTOKO", stdMember:"iktTargetSTDMEMBER",
+  jumlahHari:"iktJumlahHari", hariBerjalan:"iktHariBerjalan"
+};
 function simpanTargetSimulasiIKT(){
-  const data={netSales:document.getElementById("iktTargetNetSales")?.value||"",gm:document.getElementById("iktTargetGM")?.value||"",netProfit:document.getElementById("iktTargetNetProfit")?.value||""};
+  const data={}; Object.entries(IKT_TARGET_FIELDS).forEach(([k,id])=>{ data[k]=document.getElementById(id)?.value||""; });
   try{localStorage.setItem(IKT_TARGET_STORAGE_KEY,JSON.stringify(data));}catch(e){}
 }
 function muatTargetSimulasiIKT(){
   try{
     const raw=localStorage.getItem(IKT_TARGET_STORAGE_KEY); if(!raw)return;
     const data=JSON.parse(raw)||{};
-    const a=document.getElementById("iktTargetNetSales"),b=document.getElementById("iktTargetGM"),c=document.getElementById("iktTargetNetProfit");
-    if(a){const n=iktAngka(data.netSales||""); a.value=n?iktFormatMoneyInput(n):"";} if(b){const g=iktPersen(data.gm||""); b.value=Number.isFinite(g)&&g?iktFormatPctInput(g):"";} if(c){const n=iktAngka(data.netProfit||""); c.value=n?iktFormatMoneyInput(n):"";}
+    Object.entries(IKT_TARGET_FIELDS).forEach(([k,id])=>{
+      const e=document.getElementById(id); if(!e||!(k in data)) return;
+      e.value=data[k]||"";
+      formatIKTField_tanpaSimpan(id);   /* rapikan tampilannya (Rp/titik ribuan/%) tanpa memicu simpan ulang */
+    });
   }catch(e){}
+}
+/* Memformat satu field TANPA memicu simpan ulang / tanpa menghitung (dipakai saat MEMUAT, bukan saat diketik). */
+function formatIKTField_tanpaSimpan(id){
+  const e=document.getElementById(id); if(!e)return;
+  if(id.includes("GM") && !id.includes("GMRP")){ const n=Math.min(999.999,Math.max(0,iktPersen(e.value))); e.value=n?iktFormatPctInput(n):""; }
+  else if(id.includes("NetSales")||id.includes("NetProfit")||id.includes("APC")){ const n=iktAngka(e.value); e.value=n?iktFormatMoneyInput(n):""; }
+  else if(id==="iktTargetSTDMEMBER"){ const n=Math.min(999.999,Math.max(0,iktPersen(e.value))); e.value=n?iktFormatPctInput(n):""; }
+  else if(id.includes("PWP")||id.includes("PSM")||id.includes("SEGA")||id.includes("STDTOKO")||id.includes("STDMEMBER")){ const n=iktAngka(e.value); e.value=n?iktFormatIntInput(n):""; }
 }
 function formatIKTWAPct(v){return Number.isFinite(v)?v.toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2})+"%":"—";}
 function formatIKTWA(v){return Number.isFinite(v)?Math.round(v).toLocaleString("id-ID"):"—";}
@@ -7517,10 +7584,10 @@ function bagikanSimulasiIKT(){
     `ACV     : ${(()=>{const t=iktAngka(document.getElementById("iktTargetSTDTOKO")?.value),a=iktAngka(document.getElementById("iktActualSTDTOKO")?.value);return fmtPct(t?a/t*100:NaN);})()}`,
 
     "👥 *STD MEMBER*",
-    `TARGET  : ${fmtNum(iktAngka(document.getElementById("iktTargetSTDMEMBER")?.value))}`,
-    `ACTUAL  : ${fmtNum(iktAngka(document.getElementById("iktActualSTDMEMBER")?.value))}`,
-    `GAP     : ${fmtGapNum(iktAngka(document.getElementById("iktActualSTDMEMBER")?.value)-iktAngka(document.getElementById("iktTargetSTDMEMBER")?.value))}`,
-    `ACV     : ${(()=>{const t=iktAngka(document.getElementById("iktTargetSTDMEMBER")?.value),a=iktAngka(document.getElementById("iktActualSTDMEMBER")?.value);return fmtPct(t?a/t*100:NaN);})()}`,
+    `TARGET  : ${fmtPct(iktPersen(document.getElementById("iktTargetSTDMEMBER")?.value))}`,
+    `ACTUAL  : ${(()=>{const tot=iktAngka(document.getElementById("iktActualSTDTOKO")?.value),a=iktAngka(document.getElementById("iktActualSTDMEMBER")?.value);return fmtNum(a)+" struk ("+fmtPct(tot?a/tot*100:NaN)+")";})()}`,
+    `GAP     : ${(()=>{const p=iktPersen(document.getElementById("iktTargetSTDMEMBER")?.value),tot=iktAngka(document.getElementById("iktActualSTDTOKO")?.value),a=iktAngka(document.getElementById("iktActualSTDMEMBER")?.value),ap=tot?a/tot*100:NaN,butuh=(p&&tot)?Math.ceil(p/100*tot):null,gap=butuh!=null?butuh-a:null,gapPct=(Number.isFinite(ap)&&p)?ap-p:null;if(gap==null)return "—";return (gap>0?("Butuh +"+fmtNum(gap)+" struk"):("Sudah lebih "+fmtNum(Math.abs(gap))+" struk"))+(gapPct==null?"":" ("+(gapPct>0?"+":"")+fmtNum(gapPct)+"%)");})()}`,
+    `ACV     : ${(()=>{const p=iktPersen(document.getElementById("iktTargetSTDMEMBER")?.value),tot=iktAngka(document.getElementById("iktActualSTDTOKO")?.value),a=iktAngka(document.getElementById("iktActualSTDMEMBER")?.value),ap=tot?a/tot*100:NaN;return fmtPct(p?ap/p*100:NaN);})()}`,
     "",
     `💰 *SALES TAMBAHAN AGAR GM RP TERCAPAI*`,
     (()=>{const gapGMRP=tr-ar; if(gapGMRP>0 && ag>0) return `TAMBAHAN SALES : ${fmtMoney(gapGMRP/(ag/100))} (pada GM% actual ${fmtPct(ag)})`; if(gapGMRP<=0) return "STATUS : ✅ GM RP SUDAH TERCAPAI"; return "TAMBAHAN SALES : —";})(),
@@ -7528,7 +7595,7 @@ function bagikanSimulasiIKT(){
     `🏬 *STRUK/HARI AGAR STD TOKO 100%*`,
     (()=>{const t=iktAngka(document.getElementById("iktTargetSTDTOKO")?.value),a=iktAngka(document.getElementById("iktActualSTDTOKO")?.value),sisa=Math.max(t-a,0);if(!t)return "—";if(!sisa)return "✅ Target tercapai";return `${sisaHari>0?fmtNum(Math.ceil(sisa/sisaHari)):"—"} struk/hari (sisa ${fmtNum(sisa)} struk)`;})(),
     `👥 *STRUK/HARI AGAR STD MEMBER 100%*`,
-    (()=>{const t=iktAngka(document.getElementById("iktTargetSTDMEMBER")?.value),a=iktAngka(document.getElementById("iktActualSTDMEMBER")?.value),sisa=Math.max(t-a,0);if(!t)return "—";if(!sisa)return "✅ Target tercapai";return `${sisaHari>0?fmtNum(Math.ceil(sisa/sisaHari)):"—"} struk/hari (sisa ${fmtNum(sisa)} struk)`;})(),
+    (()=>{const sTok=iktAngka(document.getElementById("iktTargetSTDTOKO")?.value),p=iktPersen(document.getElementById("iktTargetSTDMEMBER")?.value),t=p?Math.round(sTok*p/100):0,a=iktAngka(document.getElementById("iktActualSTDMEMBER")?.value),sisa=Math.max(t-a,0);if(!t)return "—";if(!sisa)return "✅ Target tercapai";return `${sisaHari>0?fmtNum(Math.ceil(sisa/sisaHari)):"—"} struk/hari (sisa ${fmtNum(sisa)} struk)`;})(),
     `💰 *NET PROFIT*`,
     `TARGET NET PROFIT : ${Number.isFinite(targetNetProfit)?"Rp. "+Math.round(targetNetProfit).toLocaleString("id-ID"):"—"}`,
     "",
@@ -7569,15 +7636,20 @@ function formatIKTField(id){
   if(id.includes("GM") && !id.includes("GMRP")){
     const n=Math.min(999.999,Math.max(0,iktPersen(e.value)));
     e.value=n?iktFormatPctInput(n):"";
-  }else if(id.includes("NetSales") || id.includes("NetProfit")){
-    const n=iktAngka(e.value); e.value=n?iktFormatMoneyInput(n):"";
+  }else if(id.includes("NetSales") || id.includes("NetProfit") || id.includes("APC")){
+    const n=iktAngka(e.value); e.value=n?iktFormatMoneyInput(n):"";   /* Rupiah: Net Sales, Net Profit, APC */
+  }else if(id==="iktTargetSTDMEMBER"){
+    const n=Math.min(999.999,Math.max(0,iktPersen(e.value)));         /* STD MEMBER target: persen dari STD TOKO */
+    e.value=n?iktFormatPctInput(n):"";
+  }else if(id.includes("PWP")||id.includes("PSM")||id.includes("SEGA")||id.includes("STDTOKO")||id.includes("STDMEMBER")){
+    const n=iktAngka(e.value); e.value=n?iktFormatIntInput(n):"";      /* bilangan bulat, titik ribuan: PWP, PSM, SEGA, STD TOKO, STD MEMBER actual */
   }
   if(id.startsWith("iktTarget"))simpanTargetSimulasiIKT();
   hitungSimulasiIKT();
 }
 function initSimulasiIKT(){
-  const targetIds=["iktTargetNetSales","iktTargetGM","iktTargetNetProfit"];
-  const allIds=[...targetIds,"iktActualNetSales","iktActualGM","iktActualGMRP","iktJumlahHari","iktHariBerjalan"];
+  const targetIds=["iktTargetNetSales","iktTargetGM","iktTargetNetProfit","iktTargetAPC","iktTargetPWP","iktTargetPSM","iktTargetSEGA","iktTargetSTDTOKO","iktTargetSTDMEMBER","iktJumlahHari","iktHariBerjalan"];
+  const allIds=[...targetIds,"iktActualNetSales","iktActualGM","iktActualGMRP","iktActualAPC","iktActualPWP","iktActualPSM","iktActualSEGA","iktActualSTDTOKO","iktActualSTDMEMBER"];
   muatTargetSimulasiIKT();
   allIds.forEach(id=>{
     const e=document.getElementById(id); if(!e)return;
@@ -9085,7 +9157,8 @@ function pilihTrackerPLU(plu){
     items.forEach(function(it,i){
       if(it.s){ h+='<div class="'+(edit?'so-spasi':'')+'" style="'+(edit?'':'height:10px;')+'">'+(edit?'<span style="flex:1;">↕ SPASI (baris kosong)</span><button class="so-mini" type="button" onclick="soHapus('+i+')">✕</button>':'')+'</div>'; return; }
       no++;
-      h+='<div class="so-row"><span style="color:#94a3b8;font-size:11px;min-width:20px;">'+no+'</span><span class="so-plu">'+esc(it.p)+'</span><span class="so-nama"'+(it.n==="ITEM TIDAK DIKENAL"?' style="color:#dc2626;font-weight:800;"':'')+'>'+esc(it.n)+'</span>'+(edit?'<button class="so-mini" type="button" title="Ubah PLU / nama" onclick="soUbahBarang('+i+')">✎</button><button class="so-mini" type="button" title="Beri spasi di bawah baris ini" onclick="soSpasiBawah('+i+')">⤵ Spasi</button><button class="so-mini" type="button" style="background:#fee2e2;color:#b91c1c;" onclick="soHapus('+i+')">✕</button>':'')+'</div>';
+      var panahUrut=edit?('<span style="display:flex;flex-direction:column;flex:none;margin-right:2px;"><button class="so-mini" type="button" title="Naikkan urutan" style="padding:0 5px;font-size:9px;line-height:1.5;" onclick="soPindah('+i+',-1)"'+(i===0?' disabled':'')+'>▲</button><button class="so-mini" type="button" title="Turunkan urutan" style="padding:0 5px;font-size:9px;line-height:1.5;" onclick="soPindah('+i+',1)"'+(i===items.length-1?' disabled':'')+'>▼</button></span>'):'';
+      h+='<div class="so-row">'+panahUrut+'<span style="color:#94a3b8;font-size:11px;min-width:20px;">'+no+'</span><span class="so-plu">'+esc(it.p)+'</span><span class="so-nama"'+(it.n==="ITEM TIDAK DIKENAL"?' style="color:#dc2626;font-weight:800;"':'')+'>'+esc(it.n)+'</span>'+(edit?'<button class="so-mini" type="button" title="Ubah PLU / nama" onclick="soUbahBarang('+i+')">✎</button><button class="so-mini" type="button" title="Beri spasi di bawah baris ini" onclick="soSpasiBawah('+i+')">⤵ Spasi</button><button class="so-mini" type="button" style="background:#fee2e2;color:#b91c1c;" onclick="soHapus('+i+')">✕</button>':'')+'</div>';
     });
     return h;
   }
@@ -9242,6 +9315,12 @@ function pilihTrackerPLU(plu){
   window.soSpasiAkhir=function(){ var it=cur().items; if(!it.length||it[it.length-1].s) return; it.push({s:1}); ubah(); segar(); };
   window.soSpasiBawah=function(i){ var it=cur().items; if(it[i+1]&&it[i+1].s) return; it.splice(i+1,0,{s:1}); ubah(); segar(); };
   window.soHapus=function(i){ cur().items.splice(i,1); ubah(); segar(); };
+  window.soPindah=function(i,arah){
+    var items=cur().items, j=i+arah;
+    if(j<0||j>=items.length) return;
+    var tmp=items[i]; items[i]=items[j]; items[j]=tmp;
+    ubah(); segar();
+  };
   window.soUbahBarang=function(i){
     var it=cur().items[i]; if(!it||!it.p) return;
     var p=prompt("Ubah PLU:",it.p); if(p===null) return;
@@ -9313,7 +9392,7 @@ function pilihTrackerPLU(plu){
       }else{
         doc.rect(xs[0],yy,colPlu,rh); doc.rect(xs[1],yy,colDesc,rh);
         for(var k=0;k<9;k++) doc.rect(xs[2]+colVal*k,yy,colVal,rh);
-        doc.setFont("helvetica","bold"); doc.setFontSize(fs); doc.text(String(it.p),xs[0]+colPlu-4,yy+rh/2+fs*0.35,{align:"right"});
+        doc.setFont("helvetica","bold"); doc.setFontSize(fs); doc.text(String(it.p),xs[0]+colPlu/2,yy+rh/2+fs*0.35,{align:"center"});
         doc.setFont("helvetica","normal"); doc.setFontSize(fs); doc.text(String(it.n),xs[1]+4,yy+rh/2+fs*0.35);
       }
       yy+=rh;
@@ -9655,9 +9734,93 @@ function pilihTrackerPLU(plu){
     };
     foot.appendChild(tambah); foot.appendChild(batal); foot.appendChild(simpan);
     box.appendChild(head); box.appendChild(list); box.appendChild(info); box.appendChild(foot);
-    ov.appendChild(box); ov.addEventListener("click",function(ev){ if(ev.target===ov) ov.remove(); });
+    
+ov.appendChild(box); ov.addEventListener("click",function(ev){ if(ev.target===ov) ov.remove(); });
     document.body.appendChild(ov);
   };
+
+/* ========== ADMIN: Atur Tautan INTRANET ========== */
+window.airaIntranetAturAdmin=function(){
+  if(airaAdminRole!=="FULL"){ alert("Atur Tautan Intranet hanya untuk Admin Penuh."); return; }
+  var MAKS=40;
+  var lama=document.getElementById("intranetEditorModal"); if(lama) lama.remove();
+  var ov=document.createElement("div"); ov.id="intranetEditorModal";
+  ov.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:rgba(15,23,42,.6);display:flex;align-items:flex-end;justify-content:center;";
+  var box=document.createElement("div");
+  box.style.cssText="background:#fff;color:#111827;width:100%;max-width:560px;max-height:92%;border-radius:18px 18px 0 0;display:flex;flex-direction:column;font-family:inherit;";
+  var head=document.createElement("div"); head.style.cssText="padding:14px 16px 6px;";
+  head.innerHTML='<div style="font-weight:900;font-size:15px;">🌐 Atur Tautan Intranet</div><div style="font-size:12px;color:#64748b;margin-top:3px;">Berlaku di semua HP. Panah ↑↓ untuk mengatur urutan.</div>';
+  var list=document.createElement("div"); list.style.cssText="padding:6px 16px;overflow-y:auto;flex:1;";
+  var info=document.createElement("div"); info.style.cssText="font-size:12px;color:#64748b;padding:0 16px 6px;";
+  var foot=document.createElement("div"); foot.style.cssText="display:flex;gap:8px;padding:10px 16px 16px;flex-wrap:wrap;";
+  function hitung(){ info.textContent=list.children.length+" tautan"; }
+  function naikkan(row,arah){
+    var sib=arah<0?row.previousElementSibling:row.nextElementSibling;
+    if(!sib) return;
+    if(arah<0) list.insertBefore(row,sib); else list.insertBefore(sib,row);
+  }
+  function barisBaru(it){
+    if(list.children.length>=MAKS){ alert("Maksimal "+MAKS+" tautan."); return null; }
+    var d=it||{};
+    var row=document.createElement("div"); row.style.cssText="display:flex;gap:6px;align-items:center;margin-bottom:8px;";
+    var panah=document.createElement("div"); panah.style.cssText="display:flex;flex-direction:column;flex:none;";
+    var up=document.createElement("button"); up.type="button"; up.textContent="▲"; up.title="Naik";
+    var dn=document.createElement("button"); dn.type="button"; dn.textContent="▼"; dn.title="Turun";
+    [up,dn].forEach(function(b){ b.style.cssText="border:1px solid #e2e8f0;background:#f8fafc;color:#475569;width:24px;height:18px;font-size:9px;line-height:1;border-radius:4px;margin-bottom:2px;"; });
+    up.onclick=function(){ naikkan(row,-1); }; dn.onclick=function(){ naikkan(row,1); };
+    panah.appendChild(up); panah.appendChild(dn);
+    var ik=document.createElement("input"); ik.type="text"; ik.value=d.ikon||"🔗"; ik.maxLength=4;
+    ik.style.cssText="flex:none;width:40px;padding:9px 4px;border:1px solid #cbd5e1;border-radius:9px;text-align:center;font-size:16px;";
+    var kanan=document.createElement("div"); kanan.style.cssText="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;";
+    var nm=document.createElement("input"); nm.type="text"; nm.maxLength=60; nm.placeholder="Nama (mis. KOPERASI)"; nm.value=d.nama||"";
+    var ur=document.createElement("input"); ur.type="text"; ur.maxLength=500; ur.placeholder="https://... atau brp.html"; ur.value=d.url||"";
+    [nm,ur].forEach(function(x){ x.style.cssText="padding:9px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;"; });
+    kanan.appendChild(nm); kanan.appendChild(ur);
+    var del=document.createElement("button"); del.type="button"; del.textContent="🗑"; del.title="Hapus";
+    del.style.cssText="flex:none;border:1px solid #fecaca;background:#fef2f2;border-radius:10px;padding:8px 10px;font-size:14px;";
+    del.onclick=function(){ row.remove(); hitung(); };
+    row.appendChild(panah); row.appendChild(ik); row.appendChild(kanan); row.appendChild(del);
+    list.appendChild(row); hitung();
+    return row;
+  }
+  var awal=(typeof airaIntranetDaftarSekarang==="function"&&airaIntranetDaftarSekarang())||window.airaIntranetBawaan||[];
+  awal.forEach(function(it){ barisBaru(it); });
+  if(!awal.length) barisBaru({});
+  var tambah=document.createElement("button"); tambah.type="button"; tambah.textContent="➕ Tambah Tautan";
+  tambah.style.cssText="flex:1 1 100%;padding:11px;border:1px dashed #0891b2;background:#ecfeff;color:#0e7490;border-radius:12px;font-weight:800;font-size:14px;";
+  tambah.onclick=function(){ barisBaru({}); };
+  var batal=document.createElement("button"); batal.type="button"; batal.textContent="Batal";
+  batal.style.cssText="flex:1;padding:11px;border:1px solid #cbd5e1;background:#fff;border-radius:12px;font-weight:800;font-size:14px;";
+  batal.onclick=function(){ ov.remove(); };
+  var simpan=document.createElement("button"); simpan.type="button"; simpan.textContent="💾 Simpan";
+  simpan.style.cssText="flex:2;padding:11px;border:0;background:#0e7490;color:#fff;border-radius:12px;font-weight:900;font-size:14px;";
+  simpan.onclick=async function(){
+    var items=[];
+    Array.prototype.forEach.call(list.children,function(r){
+      var ins=r.querySelectorAll("input");
+      var ikon=ins[0].value.trim()||"🔗", nama=ins[1].value.trim(), url=ins[2].value.trim();
+      if(nama&&url) items.push({nama:nama,url:url,ikon:ikon});
+    });
+    if(!items.length){ alert("Daftar tidak boleh kosong."); return; }
+    simpan.disabled=true; simpan.textContent="Menyimpan...";
+    try{
+      var r=await airaStoreRequest({action:"intranet-save",pin:airaAdminSessionPin,items:items});
+      if(typeof airaIntranetSetDaftar==="function") airaIntranetSetDaftar(r.items);
+      ov.remove();
+      alert("Tautan Intranet diperbarui untuk semua HP ("+r.items.length+" tautan).");
+    }catch(e){
+      simpan.disabled=false; simpan.textContent="💾 Simpan";
+      var m={ADMIN_PIN_SALAH:"PIN tidak sesuai. Buka Admin Master lagi.",DATA_TIDAK_VALID:"Data tidak valid (maksimal "+MAKS+" tautan).",TOKEN_TIDAK_VALID:"Sesi login habis"+(e.alasan?" (kode: "+e.alasan+")":"")+". Muat ulang AIRA lalu login lagi."}[e.message];
+      alert("Gagal menyimpan: "+(m||e.message||"server offline"));
+    }
+  };
+  foot.appendChild(tambah); foot.appendChild(batal); foot.appendChild(simpan);
+  box.appendChild(head); box.appendChild(list); box.appendChild(info); box.appendChild(foot);
+  ov.appendChild(box); ov.addEventListener("click",function(ev){ if(ev.target===ov) ov.remove(); });
+  document.body.appendChild(ov);
+};
+
+
 
   /* ---------- PDF satu lembar A4 ---------- */
   window.clPdf=async function(){
@@ -11169,10 +11332,12 @@ window.airaQRGambar=function(teks,ukuran){
 })();
 </script>
 </div><script id="airaIntranet">
-/* Daftar tautan INTRANET. Ubah/tambah lewat file intranet-links.json (satu baris per tautan: nama, url, ikon). */
+/* Daftar tautan INTRANET: diutamakan dari server (bisa diubah Admin Penuh lewat menu Admin),
+   lalu dari file intranet-links.json, lalu daftar bawaan di bawah ini bila keduanya tidak ada. */
 (function(){
-  var BAWAAN=[{"nama": "INTRANET", "url": "https://intranet.sat.co.id/", "ikon": "🌐"}, {"nama": "BST ONLINE", "url": "https://hobst0201.sat.co.id/", "ikon": "🧾"}, {"nama": "HUMAN CAPITAL", "url": "https://hohris0202.sat.co.id/?type=CUSTOM_VIEW&menuId=DASHBOARD", "ikon": "👥"}, {"nama": "KOPERASI", "url": "https://intranet.sat.co.id/koperasi/public/", "ikon": "🤝"}, {"nama": "RRAK", "url": "https://intranet.sat.co.id/rrak/public/", "ikon": "📊"}, {"nama": "ASSET ONLINE", "url": "https://intranet.sat.co.id/asset/public/", "ikon": "🏷️"}, {"nama": "BA ONLINE", "url": "https://hobao0201.sat.co.id/", "ikon": "📝"}, {"nama": "VALIDASI AUTO BTL", "url": "https://hovab0201.sat.co.id/index", "ikon": "✅"}, {"nama": "IKT ONLINE", "url": "https://dash-opr-mobile-dot-opr-mobile-reporting-sat-prd.et.r.appspot.com/iktDashboard", "ikon": "🎯"}, {"nama": "RESET PIN HC", "url": "https://hcpinreset0201.sat.co.id/", "ikon": "🔑"}, {"nama": "RESET PIN ETRANS", "url": "https://intranet.sat.co.id/pinreset-etrans/public/index/reset", "ikon": "🔑"}, {"nama": "RESET DEVICE ALFAONE", "url": "https://qrcode-absensi-reset-device-rjzigbgnna-et.a.run.app/", "ikon": "📱"}, {"nama": "BRP ONLINE", "url": "brp.html", "ikon": "📁"}, {"nama": "DOWNLOAD APK HC IPHONE", "url": "https://apps.apple.com/id/app/human-capital-application/id6449690655?l=id", "ikon": "🍎"}, {"nama": "PERMINTAAN ID CARD", "url": "https://bit.ly/IDcardBanjarmasin", "ikon": "🪪"}];
+  var BAWAAN=[{"nama": "INTRANET", "url": "https://intranet.sat.co.id/", "ikon": "🌐"}, {"nama": "BST ONLINE", "url": "https://hobst0201.sat.co.id/", "ikon": "🧾"}, {"nama": "HUMAN CAPITAL", "url": "https://hohris0202.sat.co.id/?type=CUSTOM_VIEW&menuId=DASHBOARD", "ikon": "👥"}, {"nama": "KOPERASI", "url": "https://intranet.sat.co.id/koperasi/public/", "ikon": "🤝"}, {"nama": "RRAK", "url": "https://intranet.sat.co.id/rrak/public/", "ikon": "📊"}, {"nama": "ASSET ONLINE", "url": "https://intranet.sat.co.id/asset/public/", "ikon": "🏷️"}, {"nama": "BA ONLINE", "url": "https://hobao0201.sat.co.id/", "ikon": "📝"}, {"nama": "VALIDASI AUTO BTL", "url": "https://hovab0201.sat.co.id/index", "ikon": "✅"}, {"nama": "IKT ONLINE", "url": "https://dash-opr-mobile-dot-opr-mobile-reporting-sat-prd.et.r.appspot.com/iktDashboard", "ikon": "🎯"}, {"nama": "RESET PIN HC", "url": "https://hcpinreset0201.sat.co.id/", "ikon": "🔑"}, {"nama": "RESET PIN ETRANS", "url": "https://intranet.sat.co.id/pinreset-etrans/public/index/reset", "ikon": "🔑"}, {"nama": "RESET DEVICE ALFAONE", "url": "https://qrcode-absensi-reset-device-rjzigbgnna-et.a.run.app/", "ikon": "📱"}, {"nama": "BRP ONLINE", "url": "brp.html", "ikon": "📁"}, {"nama": "ALFASTORE", "url": "https://alfastore.my.id/pro/", "ikon": "🛒"}, {"nama": "DOWNLOAD APK HC IPHONE", "url": "https://apps.apple.com/id/app/human-capital-application/id6449690655?l=id", "ikon": "🍎"}, {"nama": "PERMINTAAN ID CARD", "url": "https://bit.ly/IDcardBanjarmasin", "ikon": "🪪"}];
   var daftar=BAWAAN, sudahCoba=false;
+  window.airaIntranetBawaan=BAWAAN;
   function bisaDibuka(u){ u=String(u||""); return /^https?:\/\//i.test(u) || /^(?![a-z][a-z0-9+.-]*:)[\w\-./]+\.html?(\?.*)?$/i.test(u); }   /* alamat web, atau halaman di situs AIRA sendiri (mis. brp.html) */
   function gambar(){
     var box=document.getElementById("intranetDaftar"); if(!box) return;
@@ -11180,24 +11345,69 @@ window.airaQRGambar=function(teks,ukuran){
     daftar.forEach(function(it){
       if(!it||!it.nama) return;
       var ok=bisaDibuka(it.url);
-      var a=document.createElement(ok?"a":"div"); a.className="intranet-link"+(ok?"":" mati");
-      if(ok){ a.href=it.url; a.target="_blank"; a.rel="noopener noreferrer"; }
-      else{ a.onclick=function(){ alert("Alamat "+it.nama+" belum bisa dibuka di browser.\nGanti dengan alamat web (https://...) atau nama halaman (mis. brp.html) di intranet-links.json."); }; }
+      var a=document.createElement(ok?"button":"div"); a.className="intranet-link"+(ok?"":" mati");
+      if(ok){ a.type="button"; a.onclick=function(){ airaWebViewBuka(it.nama,it.url); }; }
+      else{ a.onclick=function(){ alert("Alamat "+it.nama+" belum bisa dibuka.\nPerbaiki di menu Admin \u2192 Atur Tautan Intranet."); }; }
       var ik=document.createElement("span"); ik.className="il-ikon"; ik.textContent=it.ikon||"🔗";
       var nm=document.createElement("span"); nm.className="il-nama"; nm.textContent=String(it.nama).toUpperCase();
-      if(!ok){ var kt=document.createElement("span"); kt.className="il-ket"; kt.textContent="Alamat belum valid (harus https:// atau nama halaman .html)"; nm.appendChild(kt); }
-      var pn=document.createElement("span"); pn.className="il-panah"; pn.textContent=ok?"↗":"⚠";
+      if(!ok){ var kt=document.createElement("span"); kt.className="il-ket"; kt.textContent="Alamat belum valid"; nm.appendChild(kt); }
+      var pn=document.createElement("span"); pn.className="il-panah"; pn.textContent=ok?"›":"⚠";
       a.appendChild(ik); a.appendChild(nm); a.appendChild(pn); box.appendChild(a);
     });
   }
+  window.airaIntranetSetDaftar=function(j){ if(Array.isArray(j)&&j.length){ daftar=j; gambar(); } };
+  window.airaIntranetDaftarSekarang=function(){ return daftar; };
   window.airaIntranetRender=function(){
     gambar();
     if(sudahCoba) return; sudahCoba=true;
-    try{
-      fetch("intranet-links.json",{cache:"no-cache"}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
-        if(Array.isArray(j)&&j.length){ daftar=j; gambar(); }
-      }).catch(function(){});
-    }catch(e){}
+    (async function(){
+      try{   /* 1) server: daftar yang diatur Admin, berlaku di semua HP */
+        var r=await airaStoreRequest({action:"intranet-get"});
+        if(r&&Array.isArray(r.items)&&r.items.length){ window.airaIntranetSetDaftar(r.items); return; }
+      }catch(e){}
+      try{   /* 2) file intranet-links.json di GitHub, bila server belum pernah diisi Admin */
+        var res=await fetch("intranet-links.json",{cache:"no-cache"});
+        var j=res.ok?await res.json():null;
+        if(Array.isArray(j)&&j.length) window.airaIntranetSetDaftar(j);
+      }catch(e){}
+    })();
+  };
+})();
+</script>
+<div id="airaWebView" style="position:fixed;inset:0;z-index:99995;background:#fff;display:none;flex-direction:column;">
+  <div style="flex:none;display:flex;align-items:center;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px)) 10px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:#0f172a;color:#fff;">
+    <button type="button" onclick="airaNavBack()" aria-label="Kembali" style="flex:none;border:0;border-radius:12px;width:40px;height:40px;background:rgba(255,255,255,.12);color:#fff;font-size:22px;font-weight:700;">‹</button>
+    <div id="airaWebViewJudul" style="flex:1;min-width:0;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">AIRA</div>
+    <div id="airaWebViewMuat" style="flex:none;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:airaSpin .8s linear infinite;display:none;"></div>
+    <button type="button" id="airaWebViewBukaTab" aria-label="Buka di tab baru" style="flex:none;border:0;border-radius:12px;width:40px;height:40px;background:rgba(255,255,255,.12);color:#fff;font-size:18px;">↗</button>
+  </div>
+  <iframe id="airaWebViewFrame" title="AIRA" style="flex:1;min-height:0;width:100%;border:0;background:#fff;"></iframe>
+  <div id="airaWebViewLambat" style="display:none;position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:10px 12px;border-radius:12px;background:#0f172a;color:#fff;font:600 12px system-ui,sans-serif;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.25);">Memuat lebih lama dari biasanya. Jika halaman tidak kunjung tampil, ketuk ↗ di pojok kanan atas untuk membuka di tab biasa.</div>
+</div>
+<style>@keyframes airaSpin{to{transform:rotate(360deg)}}</style>
+<script id="airaWebViewJs">
+(function(){
+  var panel=document.getElementById("airaWebView"), frame=document.getElementById("airaWebViewFrame"),
+      judul=document.getElementById("airaWebViewJudul"), muat=document.getElementById("airaWebViewMuat"),
+      lambatEl=document.getElementById("airaWebViewLambat"), tab=document.getElementById("airaWebViewBukaTab"),
+      urlSekarang="", waktuLambat=null;
+  frame.addEventListener("load",function(){ muat.style.display="none"; clearTimeout(waktuLambat); });
+  tab.onclick=function(){ if(urlSekarang) window.open(urlSekarang,"_blank","noopener"); };
+  window.airaWebViewBuka=function(nama,url){
+    urlSekarang=url; judul.textContent=String(nama||"AIRA").toUpperCase();
+    muat.style.display="block"; lambatEl.style.display="none";
+    try{ frame.contentWindow.location.replace(url); }catch(e){ frame.src=url; }   /* replace(), bukan src=, supaya iframe TIDAK menambah entri di riwayat back/forward HP */
+    panel.style.display="flex"; document.body.style.overflow="hidden";
+    clearTimeout(waktuLambat);
+    waktuLambat=setTimeout(function(){ if(panel.style.display==="flex") lambatEl.style.display="block"; },4000);
+    airaNavOpen(function(){ airaWebViewTutup(true); });
+  };
+  window.airaWebViewTutup=function(dariNav){
+    if(!dariNav){ airaNavBack(); return; }
+    /* Sengaja TIDAK menavigasi iframe (mis. ke about:blank) di sini: melakukannya tepat saat/ setelah
+       tombol/gestur back dipakai membuat tombol back berikutnya tidak terbaca di sebagian HP.
+       Halaman di dalamnya akan diganti otomatis saat tautan lain dibuka lewat airaWebViewBuka. */
+    panel.style.display="none"; document.body.style.overflow=""; clearTimeout(waktuLambat);
   };
 })();
 </script>

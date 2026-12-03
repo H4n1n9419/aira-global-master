@@ -1,17 +1,82 @@
 [
-  { "nama": "INTRANET", "url": "https://intranet.sat.co.id/", "ikon": "🌐" },
-  { "nama": "BST ONLINE", "url": "https://hobst0201.sat.co.id/", "ikon": "🧾" },
-  { "nama": "HUMAN CAPITAL", "url": "https://hohris0202.sat.co.id/?type=CUSTOM_VIEW&menuId=DASHBOARD", "ikon": "👥" },
-  { "nama": "KOPERASI", "url": "https://intranet.sat.co.id/koperasi/public/", "ikon": "🤝" },
-  { "nama": "RRAK", "url": "https://intranet.sat.co.id/rrak/public/", "ikon": "📊" },
-  { "nama": "ASSET ONLINE", "url": "https://intranet.sat.co.id/asset/public/", "ikon": "🏷️" },
-  { "nama": "BA ONLINE", "url": "https://hobao0201.sat.co.id/", "ikon": "📝" },
-  { "nama": "VALIDASI AUTO BTL", "url": "https://hovab0201.sat.co.id/index", "ikon": "✅" },
-  { "nama": "IKT ONLINE", "url": "https://dash-opr-mobile-dot-opr-mobile-reporting-sat-prd.et.r.appspot.com/iktDashboard", "ikon": "🎯" },
-  { "nama": "RESET PIN HC", "url": "https://hcpinreset0201.sat.co.id/", "ikon": "🔑" },
-  { "nama": "RESET PIN ETRANS", "url": "https://intranet.sat.co.id/pinreset-etrans/public/index/reset", "ikon": "🔑" },
-  { "nama": "RESET DEVICE ALFAONE", "url": "https://qrcode-absensi-reset-device-rjzigbgnna-et.a.run.app/", "ikon": "📱" },
-  { "nama": "BRP ONLINE", "url": "brp.html", "ikon": "📁" },
-  { "nama": "DOWNLOAD APK HC IPHONE", "url": "https://apps.apple.com/id/app/human-capital-application/id6449690655?l=id", "ikon": "🍎" },
-  { "nama": "PERMINTAAN ID CARD", "url": "https://bit.ly/IDcardBanjarmasin", "ikon": "🪪" }
+  {
+    "nama": "INTRANET",
+    "url": "https://intranet.sat.co.id/",
+    "ikon": "🌐"
+  },
+  {
+    "nama": "BST ONLINE",
+    "url": "https://hobst0201.sat.co.id/",
+    "ikon": "🧾"
+  },
+  {
+    "nama": "HUMAN CAPITAL",
+    "url": "https://hohris0202.sat.co.id/?type=CUSTOM_VIEW&menuId=DASHBOARD",
+    "ikon": "👥"
+  },
+  {
+    "nama": "KOPERASI",
+    "url": "https://intranet.sat.co.id/koperasi/public/",
+    "ikon": "🤝"
+  },
+  {
+    "nama": "RRAK",
+    "url": "https://intranet.sat.co.id/rrak/public/",
+    "ikon": "📊"
+  },
+  {
+    "nama": "ASSET ONLINE",
+    "url": "https://intranet.sat.co.id/asset/public/",
+    "ikon": "🏷️"
+  },
+  {
+    "nama": "BA ONLINE",
+    "url": "https://hobao0201.sat.co.id/",
+    "ikon": "📝"
+  },
+  {
+    "nama": "VALIDASI AUTO BTL",
+    "url": "https://hovab0201.sat.co.id/index",
+    "ikon": "✅"
+  },
+  {
+    "nama": "IKT ONLINE",
+    "url": "https://dash-opr-mobile-dot-opr-mobile-reporting-sat-prd.et.r.appspot.com/iktDashboard",
+    "ikon": "🎯"
+  },
+  {
+    "nama": "RESET PIN HC",
+    "url": "https://hcpinreset0201.sat.co.id/",
+    "ikon": "🔑"
+  },
+  {
+    "nama": "RESET PIN ETRANS",
+    "url": "https://intranet.sat.co.id/pinreset-etrans/public/index/reset",
+    "ikon": "🔑"
+  },
+  {
+    "nama": "RESET DEVICE ALFAONE",
+    "url": "https://qrcode-absensi-reset-device-rjzigbgnna-et.a.run.app/",
+    "ikon": "📱"
+  },
+  {
+    "nama": "BRP ONLINE",
+    "url": "brp.html",
+    "ikon": "📁"
+  },
+  {
+    "nama": "ALFASTORE",
+    "url": "https://alfastore.my.id/pro/",
+    "ikon": "🛒"
+  },
+  {
+    "nama": "DOWNLOAD APK HC IPHONE",
+    "url": "https://apps.apple.com/id/app/human-capital-application/id6449690655?l=id",
+    "ikon": "🍎"
+  },
+  {
+    "nama": "PERMINTAAN ID CARD",
+    "url": "https://bit.ly/IDcardBanjarmasin",
+    "ikon": "🪪"
+  }
 ]
