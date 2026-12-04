@@ -155,6 +155,13 @@
       .validation-success {
         color: #10b981;
       }
+      .pending-banner {
+        background: linear-gradient(135deg, #fef3c7, #fde68a); border: 2px solid #f59e0b;
+        border-radius: 10px; padding: 10px 12px; margin: 12px 16px 0 16px; font-size: 11px; color: #92400e;
+      }
+      .pending-banner button {
+        background:#f59e0b;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:bold;font-size:11px;margin-top:6px;
+      }
     </style>
   </head>
   <body class="bg-gray-800 min-h-screen font-sans">
@@ -198,6 +205,12 @@
             <p class="text-yellow-400 font-mono text-xs font-bold">{{ currentDate }} {{ currentTime }}</p>
           </div>
         </div>
+      </div>
+
+      <!-- Pending reports banner -->
+      <div v-if="pendingReports.length" class="pending-banner">
+        <div><i class="fas fa-triangle-exclamation mr-1"></i><b>{{ pendingReports.length }}</b> laporan belum terkonfirmasi terkirim (tersimpan di HP ini).</div>
+        <button @click="kirimUlangSemuaPending" :disabled="isSubmitting">Kirim Ulang Sekarang</button>
       </div>
 
       <!-- Error Message -->
@@ -492,13 +505,14 @@
 
         <!-- Footer -->
         <div class="text-center text-xs text-slate-500 pt-4 border-t border-slate-300">
-          <p class="text-[10px] font-bold">Sistem BRP Online v5.1 © {{ currentYear }}</p>
+          <p class="text-[10px] font-bold">Sistem BRP Online v5.2 © {{ currentYear }}</p>
         </div>
       </div>
     </div>
 
     <script>
       const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxHS5UNtMt6chjapDPf2tAEausmElxRM1kvZz0impxb7FhEnL47KVd6NXWvexttp6U/exec";
+      const PENDING_KEY = "brp_pending_reports_v1";
       const { createApp, ref, onMounted, computed } = Vue;
 
       createApp({
@@ -525,6 +539,7 @@
           const nopolValidated = ref(false);
           const driverInput = ref(null);
           const nopolInput = ref(null);
+          const pendingReports = ref([]); // laporan yang belum terkonfirmasi terkirim, disimpan di HP
           let pluCounter = 0;
 
           // Data
@@ -535,6 +550,66 @@
             "Kemasan/Product Basah", "Produk Expired", "Tidak Ada BRP"
           ];
           const pluItems = ref([]);
+
+          // ---------- Antrean laporan yang belum terkonfirmasi (localStorage) ----------
+          function muatPendingDariStorage() {
+            try {
+              const raw = localStorage.getItem(PENDING_KEY);
+              pendingReports.value = raw ? (JSON.parse(raw) || []) : [];
+            } catch (e) { pendingReports.value = []; }
+          }
+          function simpanPendingKeStorage() {
+            try { localStorage.setItem(PENDING_KEY, JSON.stringify(pendingReports.value)); } catch (e) {}
+          }
+          function tambahKePending(payload) {
+            pendingReports.value.push({ id: Date.now() + "_" + Math.random().toString(36).slice(2), payload, dibuat: new Date().toISOString() });
+            simpanPendingKeStorage();
+          }
+          function hapusDariPending(id) {
+            pendingReports.value = pendingReports.value.filter(r => r.id !== id);
+            simpanPendingKeStorage();
+          }
+
+          // Kirim satu payload ke Apps Script.
+          // SENGAJA tetap pakai mode:'no-cors' seperti kode asli (metode yang SUDAH TERBUKTI berhasil
+          // mengirim data selama ini) — supaya pengiriman tidak berisiko berubah/rusak.
+          // Konsekuensinya: kita TIDAK BISA membaca balasan server (sukses/gagal di sisi server tidak
+          // terlihat dari sini). Yang BISA kita deteksi dengan pasti hanyalah kegagalan KONEKSI itu sendiri
+          // (HP benar-benar tidak terhubung internet / request tidak terkirim sama sekali).
+          async function kirimKeServer(payload) {
+            const formData = new FormData();
+            formData.append("data", JSON.stringify(payload));
+            try {
+              await fetch(WEB_APP_URL, { method: "POST", body: formData, mode: "no-cors" });
+              // Promise selesai tanpa error = request berhasil DIKIRIM ke server (secara jaringan).
+              // Ini TIDAK memastikan Apps Script-nya sukses menyimpan ke Sheet, hanya memastikan
+              // request-nya sampai ke Google (bukan diblokir/gagal di HP).
+              return { ok: true, pasti: false };
+            } catch (e) {
+              // fetch gagal total: tidak ada internet, DNS gagal, atau request tidak terkirim sama sekali.
+              return { ok: false, alasan: "Tidak ada koneksi ke server (" + (e.message || "koneksi gagal") + ")" };
+            }
+          }
+
+          async function kirimUlangSemuaPending() {
+            if (isSubmitting.value) return;
+            if (!pendingReports.value.length) return;
+            isSubmitting.value = true;
+            isLoading.value = true;
+            loadingText.value = "Mengirim ulang laporan tertunda...";
+            uploadProgress.value = 10;
+            const daftar = [...pendingReports.value];
+            let berhasil = 0, gagal = 0;
+            for (const item of daftar) {
+              const hasil = await kirimKeServer(item.payload);
+              if (hasil.ok) { hapusDariPending(item.id); berhasil++; } else { gagal++; }
+            }
+            isLoading.value = false;
+            isSubmitting.value = false;
+            uploadProgress.value = 0;
+            if (gagal === 0) alert(`✅ Semua laporan tertunda (${berhasil}) berhasil dikirim.`);
+            else alert(`Selesai dicoba: ${berhasil} berhasil terkirim, ${gagal} masih gagal (periksa koneksi internet, lalu coba lagi).`);
+          }
 
           // Computed properties untuk filtering
           const filteredDrivers = computed(() => {
@@ -1061,42 +1136,44 @@
               sheet_name: "Report"
             }));
 
-            try {
-              const formData = new FormData();
-              formData.append("data", JSON.stringify(payload));
-              
-              console.log('Sending data to:', WEB_APP_URL);
-              const response = await fetch(WEB_APP_URL, { 
-                method: "POST", 
-                body: formData, 
-                mode: 'no-cors' 
-              });
-              
-              // Simulate progress
-              const interval = setInterval(() => {
-                if (uploadProgress.value < 90) uploadProgress.value += 10;
-              }, 300);
-              
+            // Progress bar sekadar visual selagi menunggu balasan server (bukan penentu sukses/gagal).
+            const interval = setInterval(() => {
+              if (uploadProgress.value < 85) uploadProgress.value += 5;
+            }, 200);
+
+            const hasil = await kirimKeServer(payload);
+            clearInterval(interval);
+
+            if (hasil.ok) {
+              uploadProgress.value = 100;
+              loadingText.value = "Laporan terkirim ke server!";
               setTimeout(() => {
-                clearInterval(interval);
-                uploadProgress.value = 100;
-                loadingText.value = "Data berhasil dikirim!";
-                setTimeout(() => {
-                  isLoading.value = false;
-                  isSubmitting.value = false;
-                  alert(`✅ LAPORAN BERHASIL DIKIRIM!\n\nTotal: ${selected.length} PLU, ${totalQtyBRP.value} pcs`);
-                  form.value = { driver: "", nopol: "", toko: "", saran_toko: "", cos_info: "" };
-                  driverValidated.value = false;
-                  nopolValidated.value = false;
-                  pluItems.value = [];
-                  initDefaultPLU();
-                }, 1000);
-              }, 2000);
-            } catch (e) {
-              console.error('Submit error:', e);
+                isLoading.value = false;
+                isSubmitting.value = false;
+                alert(`📤 LAPORAN SUDAH DIKIRIM KE SERVER\n\nTotal: ${selected.length} PLU, ${totalQtyBRP.value} pcs\n\n(Karena batasan teknis Google Script, aplikasi ini tidak bisa memastikan otomatis apakah sudah tercatat di Sheet — tapi pengiriman dari HP sudah berjalan normal)`);
+                form.value = { driver: "", nopol: "", toko: "", saran_toko: "", cos_info: "" };
+                driverValidated.value = false;
+                nopolValidated.value = false;
+                pluItems.value = [];
+                initDefaultPLU();
+              }, 600);
+            } else {
+              // GAGAL SUNGGUHAN — jangan bilang sukses. Simpan laporan di HP supaya tidak hilang, lalu beri tahu apa adanya.
+              tambahKePending(payload);
               isLoading.value = false;
               isSubmitting.value = false;
-              alert(`❌ GAGAL MENGIRIM DATA\n\nError: ${e.message}`);
+              uploadProgress.value = 0;
+              alert(
+                "❌ LAPORAN BELUM BERHASIL DIKIRIM\n\n" +
+                hasil.alasan + "\n\n" +
+                "Data sudah disimpan di HP ini (tidak hilang) dan akan tetap muncul di daftar \"laporan belum terkonfirmasi\" di bagian atas halaman. " +
+                "Coba tekan \"Kirim Ulang Sekarang\" setelah pastikan internet lancar."
+              );
+              form.value = { driver: "", nopol: "", toko: "", saran_toko: "", cos_info: "" };
+              driverValidated.value = false;
+              nopolValidated.value = false;
+              pluItems.value = [];
+              initDefaultPLU();
             }
           }
 
@@ -1114,6 +1191,7 @@
               });
             }, 1000);
             
+            muatPendingDariStorage();
             muatDataMaster();
             initDefaultPLU();
             
@@ -1151,6 +1229,8 @@
             canSubmit,
             driverInput,
             nopolInput,
+            pendingReports,
+            kirimUlangSemuaPending,
             
             // Methods
             highlightMatch,
